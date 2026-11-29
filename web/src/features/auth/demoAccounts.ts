@@ -4,8 +4,7 @@
  * changed .env simply makes the note out of date, never the login wrong.
  */
 export const DEMO_ACCOUNTS = [
-  { username: 'operator', password: 'operator-change-me', envVar: 'SEED_OPERATOR_PASSWORD', note: 'yalnız kendi yüklemelerini görür' },
-  { username: 'operator2', password: 'operator2-change-me', envVar: 'SEED_OPERATOR2_PASSWORD', note: 'operator’ün yüklemelerini görmez' },
   { username: 'admin', password: 'admin-change-me', envVar: 'SEED_ADMIN_PASSWORD', note: 'herkesin yüklemelerini görür' },
-  { username: 'pasif', password: 'pasif-change-me', envVar: 'SEED_INACTIVE_PASSWORD', note: 'pasif hesap, giriş yapamaz' },
+  { username: 'user1', password: 'user1-change-me', envVar: 'SEED_USER1_PASSWORD', note: 'yalnız kendi yüklemelerini görür' },
+  { username: 'user2', password: 'user2-change-me', envVar: 'SEED_USER2_PASSWORD', note: 'yalnız kendi yüklemelerini görür' },
 ] as const;

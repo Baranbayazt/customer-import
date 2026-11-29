@@ -7,7 +7,7 @@ set -euo pipefail
 ROWS="$1"
 TARGET="$2"
 BASE="${3:-http://localhost:8080}"
-PASSWORD="${SEED_OPERATOR_PASSWORD:?set SEED_OPERATOR_PASSWORD}"
+PASSWORD="${SEED_USER1_PASSWORD:?set SEED_USER1_PASSWORD}"
 FILE="$(mktemp --suffix .csv)"
 trap 'rm -f "$FILE"' EXIT
 
@@ -16,7 +16,7 @@ dotnet run --project tools/CustomerImport.CsvGenerator -c Release -- \
 SIZE=$(du -h "$FILE" | cut -f1)
 
 TOKEN=$(curl -fsS "$BASE/api/v1/auth/login" -H 'Content-Type: application/json' \
-  -d "{\"username\":\"operator\",\"password\":\"$PASSWORD\"}" | jq -r .accessToken)
+  -d "{\"username\":\"user1\",\"password\":\"$PASSWORD\"}" | jq -r .accessToken)
 
 peak_mb() {
   if [[ -r "/proc/$TARGET/status" ]]; then

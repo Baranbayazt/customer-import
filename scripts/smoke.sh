@@ -4,8 +4,8 @@
 set -euo pipefail
 
 BASE="${1:-http://localhost:8080}"
-USERNAME="${SMOKE_USERNAME:-operator}"
-PASSWORD="${SMOKE_PASSWORD:-${SEED_OPERATOR_PASSWORD:?set SEED_OPERATOR_PASSWORD}}"
+USERNAME="${SMOKE_USERNAME:-user1}"
+PASSWORD="${SMOKE_PASSWORD:-${SEED_USER1_PASSWORD:?set SEED_USER1_PASSWORD}}"
 SAMPLE="${SMOKE_SAMPLE:-samples/customers-10k.csv}"
 
 for _ in $(seq 1 60); do
