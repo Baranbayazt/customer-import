@@ -32,6 +32,8 @@ jobs:
       - run: dotnet format --verify-no-changes --no-restore
       - run: dotnet build --no-restore -c Release
       - run: dotnet test --no-build -c Release --settings coverlet.runsettings --results-directory TestResults
+      - name: unit tests in the Europe/Istanbul time zone (dates must not depend on the server zone)
+        run: TZ=Europe/Istanbul dotnet test tests/CustomerImport.UnitTests --no-build -c Release
       - run: dotnet tool install -g dotnet-reportgenerator-globaltool
       - run: reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:coverage -reporttypes:"Cobertura;TextSummary"
       - run: cat coverage/Summary.txt
