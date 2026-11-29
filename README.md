@@ -136,8 +136,8 @@ sağlayıcılarda yok); her test sınıfı kendi veritabanını oluşturup siler
 push'ta biçim denetimi, derleme, tüm testler ve **satır ≥ %80, dal ≥ %80** coverage eşiğini çalıştırır;
 ayrıca Docker imajlarını derleyip sistemi ayağa kaldırır ve örnek dosyayı API ile nginx üzerinden işletir.
 
-Son ölçüm (`src/**`, migration'lar hariç): satır **%95,9**, dal **%93,2**; 274 unit + 95 entegrasyon
-testi (arayüzde ayrıca 46 Vitest testi). Paket art arda 10 kez çalıştırıldı, kararsız test görülmedi.
+Son ölçüm (`src/**`, migration'lar hariç): satır **%97,1**, dal **%94,1**; 290 unit + 110 entegrasyon
+testi (arayüzde ayrıca 53 Vitest testi). Paket art arda defalarca çalıştırıldı, kararsız test görülmedi.
 
 ## Varsayımlar
 
@@ -164,7 +164,9 @@ testi (arayüzde ayrıca 46 Vitest testi). Paket art arda 10 kez çalıştırıl
 
 - Sistem tek süreçtir (API + işleyiciler). Birden çok kopya için gereken kalp atışı/toplayıcı kodlanmadı
   (ARCHITECTURE.md § 10).
-- Kapanmayan bir tırnak işi o satırda durdurur; önceki satırlar aktarılmış olarak kalır.
+- Kapanmayan bir tırnak (sonraki bir satırdaki başıboş tırnakla "kapanmış" görünse bile) işi o satırda
+  durdurur; önceki satırlar aktarılmış olarak kalır ve neden işin ayrıntısında gösterilir.
+- Kısa bir veritabanı kesintisinde iş kuyruğa döner ve son kaydedilen satırdan devam eder.
 - Pasif bir hesabın varlığı `ACCOUNT_DISABLED` yanıtından anlaşılabilir (eczanem'deki davranışla aynı, bilinçli).
 - Yüklenen dosyalar ve hatalı satırların ham içeriği kişisel veri içerir ve süresiz saklanır; saklama
   politikası üretim notu olarak yazıldı.

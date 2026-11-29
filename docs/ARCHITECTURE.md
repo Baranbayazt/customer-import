@@ -160,8 +160,11 @@ varsayar — çoklu kopya için kalp atışı + toplayıcı gerekir (aşağıda)
 - **Girdi:** dosya adı sunucu üretir (yol geçişi yok), boyut akış sırasında sınırlanır, 64 KB'tan uzun
   satır ve tek başına `\r` reddedilir, kapanmayan tırnak dosyanın geri kalanını tek alana çekemez
   (alan 64 KB ile sınırlı; o satıra kadarki satırlar yazılır, iş o satırda nedeniyle durur).
-- **Dışa aktarım:** hücre başındaki `= + - @ sekme \r` karakterlerine `'` eklenir; hatalı satırın ham
-  içeriğinde bu, her alan için yapılır — Türkçe Excel CSV'yi `;` ile böldüğü için tek hücre yetmez.
+- **Dışa aktarım:** hücre başındaki `= + - @`, sekme, `\r`, `\n` ve tam genişlikli `＝ ＋ － ＠`
+  karakterlerine `'` eklenir (OWASP CSV Injection listesi); hatalı satırın ham içeriğinde bu, her alan
+  için yapılır — Türkçe Excel CSV'yi `;` ile böldüğü için tek hücre yetmez. Bedeli: indirilen raporda
+  `+90…` gibi değerler `'+90…` görünür. API ve arayüzdeki hata tablosu ham satırı değiştirmeden verir,
+  operatör aslını her zaman görür.
 - **KVKK:** TCKN, e-posta ve telefon loglara yazılmaz; `LogPrivacyTests` örnek dosyanın tamamını
   işleyip yakalanan her log olayında bu değerleri arar.
 
