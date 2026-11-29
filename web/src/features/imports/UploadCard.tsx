@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type Ref } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { FileText, RotateCw, Upload } from 'lucide-react';
 import { Link } from 'react-router';
@@ -6,54 +6,34 @@ import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { ProgressBar } from '../../components/ui/ProgressBar';
-import { ApiError, uploadFile } from '../../lib/api';
+import type { ApiError } from '../../lib/api';
 import { formatBytes, formatPercent } from '../../lib/format';
-import type { AcceptedImport } from './types';
-import { checkFile, uploadErrorMessage } from './upload';
+import { uploadErrorMessage } from './upload';
+import { cancelUpload, dismissUpload, startUpload, useUploadState } from './uploadStore';
 import './UploadCard.css';
 
-type UploadState =
-  | { kind: 'idle' }
-  | { kind: 'uploading'; file: File; progress: number }
-  | { kind: 'accepted'; job: AcceptedImport }
-  | { kind: 'failed'; file: File; error: ApiError };
-
 export function UploadCard() {
-  const [state, setState] = useState<UploadState>({ kind: 'idle' });
+  const state = useUploadState();
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
 
-  // No abort on unmount: leaving the page must not silently cancel an upload. The request finishes in
-  // the background and the history list is refreshed when it does; only "İptal" cancels it.
+  // The result replaces the focused drop zone: move focus to it, so keyboard and screen reader users
+  // land on the outcome instead of the page body.
+  useEffect(() => {
+    if (state.kind === 'accepted' || state.kind === 'failed') resultRef.current?.focus();
+  }, [state.kind]);
 
-  async function start(file: File) {
-    const rejected = checkFile(file);
-    if (rejected) {
-      setState({ kind: 'failed', file, error: rejected });
-      return;
-    }
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setState({ kind: 'uploading', file, progress: 0 });
-    try {
-      const job = await uploadFile<AcceptedImport>('/imports', file, {
-        signal: controller.signal,
-        onProgress: (progress) => setState({ kind: 'uploading', file, progress }),
-      });
-      setState({ kind: 'accepted', job });
-      void queryClient.invalidateQueries({ queryKey: ['imports', 'list'] });
-    } catch (error) {
-      setState(error instanceof ApiError ? { kind: 'failed', file, error } : { kind: 'idle' });
-    }
+  function start(file: File) {
+    void startUpload(file, () => void queryClient.invalidateQueries({ queryKey: ['imports', 'list'] }));
   }
 
   function onDrop(event: DragEvent) {
     event.preventDefault();
     setDragging(false);
     const file = event.dataTransfer.files[0];
-    if (file) void start(file);
+    if (file) start(file);
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -66,7 +46,7 @@ export function UploadCard() {
   return (
     <Card className="upload">
       {state.kind === 'uploading' ? (
-        <UploadProgress file={state.file} progress={state.progress} onCancel={() => abortRef.current?.abort()} />
+        <UploadProgress file={state.file} progress={state.progress} onCancel={cancelUpload} />
       ) : (
         <div
           className={`dropzone${dragging ? ' is-dragging' : ''}`}
@@ -106,16 +86,18 @@ export function UploadCard() {
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = '';
-          if (file) void start(file);
+          if (file) start(file);
         }}
       />
 
       {state.kind === 'accepted' && (
         <Alert
+          ref={resultRef}
+          tabIndex={-1}
           tone="success"
           title={`${state.job.fileName} kuyruğa alındı.`}
           action={
-            <Button size="sm" variant="ghost" onClick={() => setState({ kind: 'idle' })}>
+            <Button size="sm" variant="ghost" onClick={dismissUpload}>
               Kapat
             </Button>
           }
@@ -126,7 +108,7 @@ export function UploadCard() {
         </Alert>
       )}
 
-      {state.kind === 'failed' && <UploadFailure state={state} onRetry={() => void start(state.file)} />}
+      {state.kind === 'failed' && <UploadFailure ref={resultRef} state={state} onRetry={() => start(state.file)} />}
     </Card>
   );
 }
@@ -134,7 +116,7 @@ export function UploadCard() {
 function UploadProgress({ file, progress, onCancel }: { file: File; progress: number; onCancel: () => void }) {
   const sent = progress >= 100;
   return (
-    <div className="upload-progress" aria-live="polite">
+    <div className="upload-progress">
       <div className="upload-progress__row">
         <FileText className="upload-progress__icon" aria-hidden="true" />
         <div className="upload-progress__text">
@@ -143,19 +125,32 @@ function UploadProgress({ file, progress, onCancel }: { file: File; progress: nu
             {formatBytes(file.size)} · {sent ? 'Sunucu dosyayı denetliyor…' : `${formatPercent(progress)} yüklendi`}
           </p>
         </div>
-        <Button size="sm" onClick={onCancel}>
-          İptal
-        </Button>
+        {/* Once every byte is sent the server keeps the file, so cancelling here would only mislead. */}
+        {!sent && (
+          <Button size="sm" onClick={onCancel}>
+            İptal
+          </Button>
+        )}
       </div>
       <ProgressBar value={sent ? null : progress} label="Yükleme ilerlemesi" />
     </div>
   );
 }
 
-function UploadFailure({ state, onRetry }: { state: { file: File; error: ApiError }; onRetry: () => void }) {
+function UploadFailure({
+  state,
+  onRetry,
+  ref,
+}: {
+  state: { file: File; error: ApiError };
+  onRetry: () => void;
+  ref: Ref<HTMLDivElement>;
+}) {
   const { message, items, retryable } = uploadErrorMessage(state.error);
   return (
     <Alert
+      ref={ref}
+      tabIndex={-1}
       tone="danger"
       title={message}
       action={
