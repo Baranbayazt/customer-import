@@ -64,8 +64,7 @@ public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [InlineData("\u0000")]
     public async Task Control_characters_in_the_username_are_just_wrong_credentials(string username)
     {
-        using var content = new StringContent($"{{\"username\":\"{username}\",\"password\":\"x\"}}", System.Text.Encoding.UTF8, "application/json");
-        var response = await factory.CreateClient().PostAsync("/api/v1/auth/login", content);
+        var response = await factory.CreateClient().PostAsJsonAsync("/api/v1/auth/login", new { username, password = "x" });
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().ShouldBe("INVALID_CREDENTIALS");
