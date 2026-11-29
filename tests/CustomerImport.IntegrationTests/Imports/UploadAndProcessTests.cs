@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using CustomerImport.IntegrationTests.Fixtures;
@@ -12,9 +13,18 @@ public class UploadAndProcessTests(ApiFactory factory) : IClassFixture<ApiFactor
     {
         var client = await factory.CreateAuthenticatedClientAsync();
 
-        var job = await factory.UploadAndWaitAsync(client, new CsvBuilder().Valid().Build(), "mus\u0000teri\u0001.csv");
+        // HttpClient refuses control characters in a file name, so the multipart body is written by hand,
+        // the way a hostile client would send it (RFC 5987 filename*).
+        const string boundary = "b0undary";
+        var body = $"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename*=utf-8''mus%00teri%01.csv\r\n"
+            + $"Content-Type: text/csv\r\n\r\n{new CsvBuilder().Valid().Build()}\r\n--{boundary}--\r\n";
+        using var content = new StringContent(body, System.Text.Encoding.UTF8);
+        content.Headers.ContentType = MediaTypeHeaderValue.Parse($"multipart/form-data; boundary={boundary}");
 
-        job.GetProperty("fileName").GetString().ShouldBe("musteri.csv");
+        var response = await client.PostAsync("/api/v1/imports", content);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("fileName").GetString().ShouldBe("musteri.csv");
     }
 
     [Fact]
