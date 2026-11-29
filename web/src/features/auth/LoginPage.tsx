@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Navigate, useLocation, useNavigate } from 'react-router';
+import { Navigate, useLocation } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -30,19 +30,17 @@ function loginErrorMessage(error: Error) {
 
 export function LoginPage() {
   const current = useSession();
-  const navigate = useNavigate();
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/';
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const login = useMutation({
     mutationFn: (credentials: Credentials) => postJson<LoginResponse>('/auth/login', credentials),
-    onSuccess: (response, { username }) => {
-      session.start({ token: response.accessToken, username });
-      navigate(from, { replace: true });
-    },
+    // Starting the session re-renders this page, and the redirect below takes the user back to
+    // where they were sent away from; a separate navigate() here would race with it.
+    onSuccess: (response, { username }) => session.start({ token: response.accessToken, username }),
   });
 
-  if (current) return <Navigate to="/" replace />;
+  if (current) return <Navigate to={from} replace />;
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
