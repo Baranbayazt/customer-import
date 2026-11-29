@@ -18,12 +18,14 @@ public static class ProblemFactory
         [StatusCodes.Status500InternalServerError] = "Sunucu hatası",
     };
 
+    public static string TitleFor(int status) => Titles.GetValueOrDefault(status, "Hata");
+
     public static ProblemDetails Create(int status, string code, string detail, IReadOnlyDictionary<string, object?>? extensions = null)
     {
         var problem = new ProblemDetails
         {
             Status = status,
-            Title = Titles.GetValueOrDefault(status, "Hata"),
+            Title = TitleFor(status),
             Detail = detail,
             Type = "/errors/" + code.ToLowerInvariant().Replace('_', '-'),
         };

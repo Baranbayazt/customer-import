@@ -8,6 +8,7 @@ public static class ErrorCodes
     public const string InvalidCredentials = "INVALID_CREDENTIALS";
     public const string AccountDisabled = "ACCOUNT_DISABLED";
     public const string NotFound = "NOT_FOUND";
+    public const string MethodNotAllowed = "METHOD_NOT_ALLOWED";
     public const string FileMissing = "FILE_MISSING";
     public const string FileEmpty = "FILE_EMPTY";
     public const string FileNotCsv = "FILE_NOT_CSV";
