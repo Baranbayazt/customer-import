@@ -27,6 +27,17 @@ public sealed class ImportOptions
     [Range(1, int.MaxValue)]
     public int MaxRows { get; init; } = 1_000_000;
 
+    /// <summary>
+    /// First pause after a transient database error; it doubles on each repeat of the same job, up to
+    /// 16 times this value.
+    /// </summary>
+    [Range(typeof(TimeSpan), "00:00:00.001", "00:05:00")]
+    public TimeSpan TransientBackoff { get; init; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>Transient failures of one job in a row before it is ended with a reason.</summary>
+    [Range(1, 1_000)]
+    public int TransientRetryLimit { get; init; } = 10;
+
     /// <summary>Fallback polling when no upload signal arrives (e.g. jobs left by a restart).</summary>
     [Range(typeof(TimeSpan), "00:00:00.001", "1.00:00:00")]
     public TimeSpan PollInterval { get; init; } = TimeSpan.FromSeconds(5);

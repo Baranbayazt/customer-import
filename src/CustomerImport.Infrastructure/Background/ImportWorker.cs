@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using CustomerImport.Application.Abstractions;
 using CustomerImport.Application.Imports;
 using CustomerImport.Application.Logging;
@@ -26,10 +27,10 @@ public sealed class ImportWorker(
 {
     private static readonly TimeSpan[] RetryDelays = [TimeSpan.Zero, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5)];
 
-    // Pause after a transient database error before claiming again, so an outage is not a busy loop.
-    private static readonly TimeSpan TransientBackoff = TimeSpan.FromSeconds(2);
-
     private readonly ImportOptions _options = options.Value;
+
+    // Transient failures in a row per job, shared by all loops of this process.
+    private readonly ConcurrentDictionary<Guid, int> _transientFailures = new();
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -52,10 +53,17 @@ public sealed class ImportWorker(
             {
                 return await queue.ResetInterruptedAsync(stoppingToken);
             }
-            catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+            catch (Exception exception) when (TransientErrors.IsTransient(exception) && !stoppingToken.IsCancellationRequested)
             {
                 ImportLog.ResetFailed(logger, exception);
-                await Task.Delay(TransientBackoff, clock, stoppingToken);
+                await Task.Delay(_options.TransientBackoff, clock, stoppingToken);
+            }
+            catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+            {
+                // Retrying a permanent error would keep every worker idle; new uploads still get processed
+                // and the jobs left Processing are reset at the next start that works.
+                ImportLog.ResetSkipped(logger, exception);
+                return 0;
             }
         }
     }
@@ -92,7 +100,10 @@ public sealed class ImportWorker(
     {
         try
         {
-            await signal.WaitAsync(_options.PollInterval, stoppingToken);
+            // At least the transient back-off: a very short poll interval must not turn an outage into a
+            // stream of failure logs.
+            var wait = _options.PollInterval > _options.TransientBackoff ? _options.PollInterval : _options.TransientBackoff;
+            await signal.WaitAsync(wait, stoppingToken);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
@@ -117,12 +128,26 @@ public sealed class ImportWorker(
             {
                 await scope.ServiceProvider.GetRequiredService<ImportProcessingService>().ProcessAsync(job, stoppingToken);
             }
+
+            _transientFailures.TryRemove(jobId, out _);
         }
         catch (Exception exception) when (TransientErrors.IsTransient(exception) && !stoppingToken.IsCancellationRequested)
         {
             ImportLog.TransientFailure(logger, exception, jobId);
-            await RetryAsync(() => queue.ReleaseAsync(jobId, CancellationToken.None), e => ImportLog.ReleaseFailed(logger, e, jobId), stoppingToken);
-            await Task.Delay(TransientBackoff, clock, stoppingToken);
+            var failures = _transientFailures.AddOrUpdate(jobId, 1, (_, count) => count + 1);
+            if (failures >= _options.TransientRetryLimit)
+            {
+                // The same "transient" error every time (a lock that never clears, a failing trigger):
+                // end the job with its committed rows instead of cycling forever.
+                _transientFailures.TryRemove(jobId, out _);
+                await RetryAsync(() => GiveUpAsync(jobId), e => ImportLog.OutcomeNotRecorded(logger, e, jobId), stoppingToken);
+                return true;
+            }
+
+            // Wait while still holding the job, so no other loop claims it straight back, then hand it
+            // back however long the database takes to return.
+            await Task.Delay(Backoff(failures), clock, stoppingToken);
+            await ReleaseAsync(jobId, stoppingToken);
         }
         catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
         {
@@ -151,6 +176,37 @@ public sealed class ImportWorker(
             {
                 logFailure(exception);
             }
+        }
+    }
+
+    private TimeSpan Backoff(int failures) =>
+        _options.TransientBackoff * Math.Min(16, 1 << Math.Min(failures - 1, 4));
+
+    private async Task ReleaseAsync(Guid jobId, CancellationToken stoppingToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await queue.ReleaseAsync(jobId, CancellationToken.None);
+                return;
+            }
+            catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+            {
+                ImportLog.ReleaseRetry(logger, exception, jobId);
+                await Task.Delay(Backoff(attempt), clock, stoppingToken);
+            }
+        }
+    }
+
+    private async Task GiveUpAsync(Guid jobId)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var job = await scope.ServiceProvider.GetRequiredService<IImportJobRepository>().FindAsync(jobId, null, CancellationToken.None);
+        if (job is not null)
+        {
+            var status = job.SuccessRows > 0 ? ImportStatus.PartiallyCompleted : ImportStatus.Failed;
+            await queue.CompleteAsync(jobId, status, null, ImportFailureReasons.DatabaseUnavailable, CancellationToken.None);
         }
     }
 

@@ -46,6 +46,12 @@ public sealed class LocalFileStorage(IOptions<FileStorageOptions> options) : IFi
     public Stream OpenRead(string name) =>
         new FileStream(Resolve(name), FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, useAsync: true);
 
+    public long GetSize(string name)
+    {
+        var file = new FileInfo(Resolve(name));
+        return file.Exists ? file.Length : throw new FileNotFoundException("Stored upload is missing.", name);
+    }
+
     public Task DeleteAsync(string name, CancellationToken cancellationToken)
     {
         File.Delete(Resolve(name));

@@ -27,10 +27,18 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecu
 
 var app = builder.Build();
 
-await using (var scope = app.Services.CreateAsyncScope())
-{
-    await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
-}
+// About a minute for the database to come up before the process gives up (and a supervisor restarts it).
+await StartupRetry.RunAsync(
+    async () =>
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
+    },
+    attempts: 30,
+    delay: TimeSpan.FromSeconds(2),
+    TimeProvider.System,
+    app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Startup"),
+    CancellationToken.None);
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();

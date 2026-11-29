@@ -40,6 +40,14 @@ public sealed class ImportProcessingService(
         var totals = new Totals(job.ProcessedRows, job.SuccessRows, job.InvalidRows, job.DuplicateRows);
         try
         {
+            // The size recorded at upload must still hold: a truncated or replaced file would otherwise
+            // be imported as if it were the whole upload.
+            if (storage.GetSize(job.StoredFileName) != job.FileSizeBytes)
+            {
+                await FinishAsync(job, totals, ImportOutcome.Decide(job.TotalRows, totals.Success), null, ImportFailureReasons.FileChanged);
+                return;
+            }
+
             await using var content = storage.OpenRead(job.StoredFileName);
             await ImportRowsAsync(job, content, totals, cancellationToken);
         }
