@@ -3,6 +3,7 @@ using CustomerImport.Application;
 using CustomerImport.Infrastructure;
 using CustomerImport.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Net.Http.Headers;
 using Serilog;
 using Serilog.Formatting.Compact;
 
@@ -37,6 +38,24 @@ app.UseStatusCodePages();
 app.UseSerilogRequestLogging(options => options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
 // Swagger UI is middleware, not an endpoint; after UseAuthorization the fallback policy would apply to it.
 app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Customer Import API v1"));
+// API responses carry tokens, file names and customer data: no browser or proxy may keep a copy.
+app.Use((context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api"))
+    {
+        context.Response.OnStarting(() =>
+        {
+            if (!context.Response.Headers.ContainsKey(HeaderNames.CacheControl))
+            {
+                context.Response.Headers.CacheControl = "no-store";
+            }
+
+            return Task.CompletedTask;
+        });
+    }
+
+    return next(context);
+});
 app.UseAuthentication();
 app.UseAuthorization();
 
