@@ -18,6 +18,8 @@ public sealed class ImportCompletionAwaiter(IImportJobQueue inner) : IImportJobQ
 
     public Task<int> ResetInterruptedAsync(CancellationToken cancellationToken) => inner.ResetInterruptedAsync(cancellationToken);
 
+    public Task ReleaseAsync(Guid jobId, CancellationToken cancellationToken) => inner.ReleaseAsync(jobId, cancellationToken);
+
     public async Task CompleteAsync(Guid jobId, ImportStatus status, int? actualTotalRows, string? failureReason, CancellationToken cancellationToken)
     {
         await inner.CompleteAsync(jobId, status, actualTotalRows, failureReason, cancellationToken);

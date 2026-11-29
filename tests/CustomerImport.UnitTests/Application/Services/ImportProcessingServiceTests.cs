@@ -169,6 +169,24 @@ public class ImportProcessingServiceTests
     }
 
     [Fact]
+    public async Task Transient_database_error_propagates_without_finishing_the_job()
+    {
+        Rows(ValidRow(2), ValidRow(3), ValidRow(4));
+        var calls = 0;
+        _writer.WriteBatchAsync(Arg.Any<ImportBatch>(), Arg.Any<CancellationToken>()).Returns(call =>
+            ++calls == 1 ? new BatchResult(2, 0, 0) : throw new TransientDbException());
+
+        await Should.ThrowAsync<TransientDbException>(() => _sut.ProcessAsync(Job(3), CancellationToken.None));
+
+        await _queue.DidNotReceiveWithAnyArgs().CompleteAsync(default, default, default, default, default);
+    }
+
+    private sealed class TransientDbException : System.Data.Common.DbException
+    {
+        public override bool IsTransient => true;
+    }
+
+    [Fact]
     public async Task Cancellation_propagates_without_finishing_the_job()
     {
         Rows(ValidRow(2), ValidRow(3));

@@ -97,4 +97,17 @@ public class PostgresImportJobQueueTests(DatabaseFixture fixture) : IClassFixtur
 
         (await _db.ScalarAsync<string>($"SELECT status FROM import_jobs WHERE id = '{job.Id}'")).ShouldBe("Completed");
     }
+
+    [Fact]
+    public async Task Release_returns_a_processing_job_to_the_queue_and_leaves_finished_jobs_alone()
+    {
+        var processing = await JobSeed.JobAsync(_db, ImportStatus.Processing, Now.AddMinutes(-5));
+        var done = await JobSeed.JobAsync(_db, ImportStatus.Completed, Now.AddMinutes(-5));
+
+        await _sut.ReleaseAsync(processing.Id, CancellationToken.None);
+        await _sut.ReleaseAsync(done.Id, CancellationToken.None);
+
+        (await _db.ScalarAsync<string>($"SELECT status FROM import_jobs WHERE id = '{processing.Id}'")).ShouldBe("Pending");
+        (await _db.ScalarAsync<string>($"SELECT status FROM import_jobs WHERE id = '{done.Id}'")).ShouldBe("Completed");
+    }
 }
