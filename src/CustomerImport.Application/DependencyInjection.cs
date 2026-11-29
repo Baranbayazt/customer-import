@@ -16,6 +16,7 @@ public static class DependencyInjection
         services.AddScoped<ImportUploadService>();
         services.AddScoped<ImportProcessingService>();
         services.AddScoped<ImportQueryService>();
+        services.AddScoped<ImportErrorReportService>();
         return services;
     }
 }

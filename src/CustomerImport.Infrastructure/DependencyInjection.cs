@@ -37,6 +37,8 @@ public static class DependencyInjection
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IImportJobRepository, ImportJobRepository>();
+        services.AddScoped<IImportRowErrorRepository, ImportRowErrorRepository>();
+        services.AddSingleton<IErrorReportWriter, CsvErrorReportWriter>();
         services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddSingleton<ICsvHeaderInspector, CsvHeaderInspector>();
         services.AddSingleton<ICsvRowReader, CsvRowReader>();

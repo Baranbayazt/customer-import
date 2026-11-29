@@ -19,4 +19,37 @@ internal sealed class ImportJobRepository(AppDbContext db) : IImportJobRepositor
         db.ImportJobs.AsNoTracking()
             .Where(j => j.Id == id && (ownerId == null || j.UploadedBy == ownerId))
             .SingleOrDefaultAsync(cancellationToken);
+
+    // Operators see their own rows through ix_import_jobs_uploader (uploaded_by, created_date DESC).
+    public async Task<PagedResult<ImportJob>> ListAsync(ImportJobFilter filter, CancellationToken cancellationToken)
+    {
+        var query = db.ImportJobs.AsNoTracking();
+        if (filter.OwnerId is { } owner)
+        {
+            query = query.Where(j => j.UploadedBy == owner);
+        }
+
+        if (filter.Status is { } status)
+        {
+            query = query.Where(j => j.Status == status);
+        }
+
+        if (filter.From is { } from)
+        {
+            query = query.Where(j => j.CreatedDate >= from);
+        }
+
+        if (filter.To is { } to)
+        {
+            query = query.Where(j => j.CreatedDate <= to);
+        }
+
+        var total = await query.CountAsync(cancellationToken);
+        var ordered = filter.Descending
+            ? query.OrderByDescending(j => j.CreatedDate).ThenByDescending(j => j.Id)
+            : query.OrderBy(j => j.CreatedDate).ThenBy(j => j.Id);
+        var items = await ordered.Skip((filter.Page - 1) * filter.PageSize).Take(filter.PageSize).ToListAsync(cancellationToken);
+
+        return new PagedResult<ImportJob>(items, total);
+    }
 }
