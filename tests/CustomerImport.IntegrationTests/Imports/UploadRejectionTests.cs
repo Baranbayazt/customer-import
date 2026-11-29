@@ -67,6 +67,19 @@ public class UploadRejectionTests(SmallLimitApiFactory factory) : IClassFixture<
         await AssertRejected(await ApiFactory.UploadAsync(client, firstLine + "\nC2,A,B,1,e,p,b,c\n"), HttpStatusCode.BadRequest, "HEADER_INVALID");
     }
 
+    [Theory]
+    [InlineData(",\"Notes")]
+    [InlineData(",\"Created Date")]
+    public async Task Header_with_a_quote_left_open_is_400(string tail)
+    {
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var header = tail == ",\"Created Date"
+            ? "Customer ID,First Name,Last Name,National ID,Email,Phone,Birth Date" + tail
+            : "Customer ID,First Name,Last Name,National ID,Email,Phone,Birth Date,Created Date" + tail;
+
+        await AssertRejected(await ApiFactory.UploadAsync(client, header + "\nC1,A,B,1,e,p,b,c,n\n"), HttpStatusCode.BadRequest, "HEADER_INVALID");
+    }
+
     [Fact]
     public async Task Missing_columns_are_listed()
     {
