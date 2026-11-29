@@ -41,15 +41,66 @@ public class CsvRowReaderTests
         rows[0].Fields!.CustomerId.ShouldBe("C1");
     }
 
-    [Fact]
-    public async Task Quoted_multi_line_field_keeps_the_start_line_and_later_rows_stay_aligned()
+    private async Task<(List<CsvRow> Rows, MalformedFileException Error)> ReadUntilStop(string content)
     {
-        var content = $"{Header}\nC1,\"Ali\nVeli\",B,1,e,p,b,c\nC2,A,B,1,e,p,b,c\n";
+        var rows = new List<CsvRow>();
+        var error = await Should.ThrowAsync<MalformedFileException>(async () =>
+        {
+            await foreach (var row in _sut.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(content)), ',', CancellationToken.None))
+            {
+                rows.Add(row);
+            }
+        });
+        return (rows, error);
+    }
 
-        var rows = await Read(content);
+    // A line break inside quotes cannot be told apart from a stray quote that swallowed the lines
+    // after it, and no customer field needs one, so reading stops at the record's first line.
+    [Fact]
+    public async Task Quoted_line_break_stops_reading_at_the_record_start_and_keeps_earlier_rows()
+    {
+        var (rows, error) = await ReadUntilStop($"{Header}\nC0,A,B,1,e,p,b,c\nC1,\"Ali\nVeli\",B,1,e,p,b,c\nC2,A,B,1,e,p,b,c\n");
 
-        rows.Select(r => r.RowNumber).ShouldBe([2, 4]);
-        rows[0].Fields!.FirstName.ShouldBe("Ali\nVeli");
+        error.RowNumber.ShouldBe(3);
+        rows.Select(r => r.RowNumber).ShouldBe([2]);
+    }
+
+    [Fact]
+    public async Task Stray_quote_that_closes_an_earlier_one_with_the_right_width_still_stops()
+    {
+        var content = $"{Header},Notes\nC1,A,B,1,e,p,b,c,ok\nC2,A,B,1,e,p,b,c,\"not kapandi\n"
+            + string.Join("", Enumerable.Range(3, 50).Select(i => $"C{i},A,B,1,e,p,b,c,n\n")) + "son\"\nC99,A,B,1,e,p,b,c,x\n";
+
+        var (rows, error) = await ReadUntilStop(content);
+
+        error.RowNumber.ShouldBe(3);
+        rows.Select(r => r.RowNumber).ShouldBe([2]);
+    }
+
+    [Fact]
+    public async Task Broken_row_with_a_balanced_quoted_line_break_stops_at_its_first_line()
+    {
+        var (_, error) = await ReadUntilStop($"{Header}\nC0,A,B,1,e,p,b,c\nC1,\"Ali\nVeli\",B,1,e,p,b,c,extra\nC2,A,B,1,e,p,b,c\n");
+
+        error.RowNumber.ShouldBe(3);
+    }
+
+    [Theory]
+    [InlineData("C-X,\"Ayse,B,1,e,p,b,c\nC3,A,B,1,e,p,b,c\n")]
+    [InlineData("C-X,\"Ayse,B,1,e,p,b,c\nC3,A,B,1,e,p,b,c\nC4,A\"B,1,e,p,b,c\n")]
+    public async Task Stop_line_skips_blank_lines_before_the_broken_record(string tail)
+    {
+        var (_, error) = await ReadUntilStop($"{Header}\nC1,A,B,1,e,p,b,c\n\n\n{tail}");
+
+        error.RowNumber.ShouldBe(5);
+    }
+
+    [Fact]
+    public async Task Stray_quote_in_an_extra_header_column_is_not_blamed_on_the_first_data_row()
+    {
+        var rows = await Read($"{Header},No\"te\nC1,A,B,1,e,p,b,c,x\nC2,A,B,1,e,p,b,c,x\n");
+
+        rows.Select(r => r.Fields is null).ShouldBe([false, false]);
     }
 
     [Fact]
@@ -164,5 +215,17 @@ public class CsvRowReaderTests
     public async Task Header_only_file_has_no_rows()
     {
         (await Read(Header + "\n")).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Open_quote_longer_than_the_field_limit_reports_its_own_line_after_blank_lines()
+    {
+        var content = $"{Header}\nC1,A,B,1,e,p,b,c\n\n\nC-X,\"Ayse,B,1,e,p,b,c\n"
+            + string.Join("\n", Enumerable.Repeat("C3,Ali,Veli,10000000146,ali@ornek.com,05321234567,1990-04-12,2024-01-15", 1_000));
+
+        var (rows, error) = await ReadUntilStop(content);
+
+        error.RowNumber.ShouldBe(5);
+        rows.Select(r => r.RowNumber).ShouldBe([2]);
     }
 }

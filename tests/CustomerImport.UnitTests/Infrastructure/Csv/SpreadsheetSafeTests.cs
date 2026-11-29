@@ -28,6 +28,8 @@ public class SpreadsheetSafeTests
     [InlineData("C-1\t@SUM(A1)", "C-1\t'@SUM(A1)")]
     [InlineData("=a;-b", "'=a;'-b")]
     [InlineData("C-1;＝1+2", "C-1;'＝1+2")]
+    [InlineData("C1,\"x\r\n=HYPERLINK(1)\",y", "C1,\"x\r\n'=HYPERLINK(1)\",y")]
+    [InlineData("C1,\"x\n+cmd\",y", "C1,\"x\n'+cmd\",y")]
     [InlineData("C-0001,Ali-Veli,a@b.com", "C-0001,Ali-Veli,a@b.com")]
     public void Every_field_inside_a_raw_line_is_neutralised(string rawLine, string expected)
     {

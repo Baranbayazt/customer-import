@@ -13,7 +13,7 @@ public static class EmailRule
         normalized = value.ToLowerInvariant();
         var at = value.IndexOf('@', StringComparison.Ordinal);
 
-        if (value.Length > MaxLength || at <= 0 || at != value.LastIndexOf('@') || value.Any(char.IsWhiteSpace))
+        if (value.EnumerateRunes().Count() > MaxLength || at <= 0 || at != value.LastIndexOf('@') || value.Any(char.IsWhiteSpace))
         {
             return false;
         }

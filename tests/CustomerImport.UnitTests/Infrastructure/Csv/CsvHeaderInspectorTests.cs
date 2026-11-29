@@ -90,4 +90,26 @@ public class CsvHeaderInspectorTests
 
         result.MissingColumns.ShouldNotBeEmpty();
     }
+
+    [Theory]
+    [InlineData(Header + ",\"Notes\nx")]
+    [InlineData("Customer ID,First Name,Last Name,National ID,Email,Phone,Birth Date,\"Created Date\nx")]
+    public async Task Quote_left_open_at_the_end_of_the_header_line_is_reported(string content)
+    {
+        (await Inspect(content)).HasOpenQuote.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Ordinary_quoted_header_has_no_open_quote()
+    {
+        (await Inspect("\"Customer ID\",First Name,Last Name,National ID,Email,Phone,Birth Date,Created Date\nx")).HasOpenQuote.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Header_written_in_turkish_capitals_matches()
+    {
+        var result = await Inspect("CUSTOMER İD,FİRST NAME,LAST NAME,NATİONAL İD,EMAİL,PHONE,BİRTH DATE,CREATED DATE\nx");
+
+        result.MissingColumns.ShouldBeEmpty();
+    }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { FileText, RotateCw, Upload } from 'lucide-react';
 import { Link } from 'react-router';
@@ -25,7 +25,8 @@ export function UploadCard() {
   const abortRef = useRef<AbortController | null>(null);
   const queryClient = useQueryClient();
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  // No abort on unmount: leaving the page must not silently cancel an upload. The request finishes in
+  // the background and the history list is refreshed when it does; only "İptal" cancels it.
 
   async function start(file: File) {
     const rejected = checkFile(file);

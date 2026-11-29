@@ -1,3 +1,4 @@
+using System.Globalization;
 using CustomerImport.Domain.Common;
 
 namespace CustomerImport.Domain.Validation;
@@ -41,7 +42,8 @@ public sealed class CustomerRowValidator(TimeProvider clock)
     private static string Text(string raw, int maxLength, string requiredCode, string tooLongCode, List<string> errors)
     {
         var value = raw.Trim();
-        if (value.Length == 0)
+        // Zero-width characters (format category) are not removed by Trim but show nothing on screen.
+        if (value.All(c => char.IsWhiteSpace(c) || char.GetUnicodeCategory(c) == UnicodeCategory.Format))
         {
             errors.Add(requiredCode);
         }

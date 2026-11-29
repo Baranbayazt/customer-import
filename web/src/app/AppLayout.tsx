@@ -9,7 +9,10 @@ export function AppLayout() {
   const current = useSession();
   const location = useLocation();
 
-  if (!current) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  if (!current) {
+    const from = session.isLoggedOut() ? undefined : { from: location.pathname + location.search };
+    return <Navigate to="/login" replace state={from} />;
+  }
 
   return (
     <div className="shell">
@@ -24,7 +27,7 @@ export function AppLayout() {
               <UserRound aria-hidden="true" />
               {current.username}
             </span>
-            <Button variant="ghost" size="sm" onClick={() => session.end()}>
+            <Button variant="ghost" size="sm" onClick={() => session.logout()}>
               <LogOut aria-hidden="true" />
               Çıkış
             </Button>

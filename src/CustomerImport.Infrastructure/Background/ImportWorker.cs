@@ -1,4 +1,3 @@
-using System.Data.Common;
 using CustomerImport.Application.Abstractions;
 using CustomerImport.Application.Imports;
 using CustomerImport.Application.Logging;
@@ -27,18 +26,38 @@ public sealed class ImportWorker(
 {
     private static readonly TimeSpan[] RetryDelays = [TimeSpan.Zero, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5)];
 
+    // Pause after a transient database error before claiming again, so an outage is not a busy loop.
+    private static readonly TimeSpan TransientBackoff = TimeSpan.FromSeconds(2);
+
     private readonly ImportOptions _options = options.Value;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         // Workers live and die with this process, so anything still Processing has no owner (data-model S5).
-        var reset = await queue.ResetInterruptedAsync(stoppingToken);
+        var reset = await ResetInterruptedAsync(stoppingToken);
         if (reset > 0)
         {
             ImportLog.InterruptedJobsReset(logger, reset);
         }
 
         await Task.WhenAll(Enumerable.Range(0, _options.WorkerCount).Select(_ => RunLoopAsync(stoppingToken)));
+    }
+
+    // A database that is not reachable yet at startup must not stop the whole host.
+    private async Task<int> ResetInterruptedAsync(CancellationToken stoppingToken)
+    {
+        while (true)
+        {
+            try
+            {
+                return await queue.ResetInterruptedAsync(stoppingToken);
+            }
+            catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+            {
+                ImportLog.ResetFailed(logger, exception);
+                await Task.Delay(TransientBackoff, clock, stoppingToken);
+            }
+        }
     }
 
     private async Task RunLoopAsync(CancellationToken stoppingToken)
@@ -56,11 +75,28 @@ public sealed class ImportWorker(
             {
                 break;
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {
                 ImportLog.WorkerLoopFailed(logger, exception);
-                await signal.WaitAsync(_options.PollInterval, stoppingToken);
+                await WaitAfterFailureAsync(stoppingToken);
             }
+            catch (Exception)
+            {
+                // Shutdown: a failure caused by the stop itself; the job stays Processing and is resumed.
+                break;
+            }
+        }
+    }
+
+    private async Task WaitAfterFailureAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            await signal.WaitAsync(_options.PollInterval, stoppingToken);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // Stopping while waiting is a normal end of the loop, not a crash.
         }
     }
 
@@ -82,16 +118,17 @@ public sealed class ImportWorker(
                 await scope.ServiceProvider.GetRequiredService<ImportProcessingService>().ProcessAsync(job, stoppingToken);
             }
         }
-        catch (DbException exception) when (exception.IsTransient && !stoppingToken.IsCancellationRequested)
+        catch (Exception exception) when (TransientErrors.IsTransient(exception) && !stoppingToken.IsCancellationRequested)
         {
             ImportLog.TransientFailure(logger, exception, jobId);
-            await RetryAsync(jobId, () => queue.ReleaseAsync(jobId, CancellationToken.None));
+            await RetryAsync(() => queue.ReleaseAsync(jobId, CancellationToken.None), e => ImportLog.ReleaseFailed(logger, e, jobId), stoppingToken);
+            await Task.Delay(TransientBackoff, clock, stoppingToken);
         }
         catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
         {
             // Without this the job would stay Processing until the next restart (S5 only runs at startup).
             ImportLog.OutcomeNotRecorded(logger, exception, jobId);
-            await RetryAsync(jobId, () => AbandonAsync(jobId));
+            await RetryAsync(() => AbandonAsync(jobId), e => ImportLog.OutcomeNotRecorded(logger, e, jobId), stoppingToken);
         }
 
         return true;
@@ -99,11 +136,12 @@ public sealed class ImportWorker(
 
     // The usual cause is a short database outage, so updating the job is retried a few times. If the
     // database stays down longer, the job is reset at the next start (data-model S5).
-    private async Task RetryAsync(Guid jobId, Func<Task> update)
+    // Shutdown ends the retries; whatever is left Processing is reset at the next start.
+    private async Task RetryAsync(Func<Task> update, Action<Exception> logFailure, CancellationToken stoppingToken)
     {
         foreach (var delay in RetryDelays)
         {
-            await Task.Delay(delay, clock);
+            await Task.Delay(delay, clock, stoppingToken);
             try
             {
                 await update();
@@ -111,7 +149,7 @@ public sealed class ImportWorker(
             }
             catch (Exception exception)
             {
-                ImportLog.OutcomeNotRecorded(logger, exception, jobId);
+                logFailure(exception);
             }
         }
     }

@@ -45,38 +45,37 @@ public sealed class CsvRowReader : ICsvRowReader
 
         var columns = ColumnIndexes(parser.Record ?? []);
         var width = parser.Record!.Length;
+        badData = false; // a stray quote in an extra header column is not the first data row's fault
 
-        var lastEndLine = parser.RawRow;
-        while (await ReadNextAsync(parser, lastEndLine))
+        while (await ReadNextAsync(parser))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            // Only the record's own terminator is dropped: line breaks swallowed by an open quote at the
-            // end of the file are part of the record and must count.
-            var span = WithoutTerminator(parser.RawRecord);
-            var startLine = lastEndLine + 1;
-            if (EndsInsideQuotes(parser.RawRecord, delimiter))
+            var rawRecord = parser.RawRecord;
+            var span = WithoutTerminator(rawRecord);
+            var openAtEnd = CsvQuoting.EndsInsideQuotes(rawRecord, delimiter);
+
+            // RawRow is the line the record ends on; at the end of the file inside quotes it is one past
+            // the last line break, so the record's own terminator counts as well. Blank lines before
+            // the record are not part of it, so they never shift the start.
+            var startLine = StartLine(parser.RawRow, openAtEnd ? rawRecord : span);
+            if (openAtEnd || span.Contains('\n'))
             {
-                // Reached the end of the file inside quotes: the "record" swallowed the rows after it.
+                // A line break inside quotes: either a quote left open (the "record" swallowed the rows
+                // after it, possibly up to a stray quote that happens to close it) or a real multi-line
+                // field. The two cannot be told apart and no customer field needs a line break, so
+                // reading stops here rather than lose rows without a trace.
                 throw new MalformedFileException(startLine);
             }
 
             var record = parser.Record ?? [];
             var broken = badData || record.Length != width;
             badData = false;
-            if (broken && span.Contains('\n'))
-            {
-                // A quote opened on one line and closed by a stray quote on a later one: the lines between
-                // were merged into this record. Reporting one malformed row would hide them, so stop here.
-                throw new MalformedFileException(startLine);
-            }
 
-            var raw = span.TrimEnd('\r', '\n');
-            lastEndLine = parser.RawRow;
-            yield return new CsvRow(StartLine(parser.RawRow, raw), raw, broken ? null : ToFields(record, columns));
+            yield return new CsvRow(startLine, span.TrimEnd('\r'), broken ? null : ToFields(record, columns));
         }
     }
 
-    private static async Task<bool> ReadNextAsync(CsvParser parser, int lastEndLine)
+    private static async Task<bool> ReadNextAsync(CsvParser parser)
     {
         try
         {
@@ -85,52 +84,14 @@ public sealed class CsvRowReader : ICsvRowReader
         catch (MaxFieldSizeException)
         {
             // Memory stays bounded: the parser gives up after MaxFieldLength characters.
-            throw new MalformedFileException(lastEndLine + 1);
+            // Row is the line the current record started on, blank lines before it included.
+            throw new MalformedFileException(parser.Row);
         }
     }
 
     private static string WithoutTerminator(string raw) =>
         raw.EndsWith("\r\n", StringComparison.Ordinal) ? raw[..^2] : raw.EndsWith('\n') ? raw[..^1] : raw;
 
-    // RFC 4180: a quote opens a quoted field only at the start of a field ("" inside it is an escaped
-    // quote). If the record ends while such a field is still open, the parser ran into the end of the
-    // file. A quote in the middle of a field is plain bad data and only breaks its own row.
-    private static bool EndsInsideQuotes(string raw, char delimiter)
-    {
-        var inQuotes = false;
-        var atFieldStart = true;
-        for (var i = 0; i < raw.Length; i++)
-        {
-            var c = raw[i];
-            if (inQuotes)
-            {
-                if (c == '"')
-                {
-                    if (i + 1 < raw.Length && raw[i + 1] == '"')
-                    {
-                        i++;
-                    }
-                    else
-                    {
-                        inQuotes = false;
-                    }
-                }
-            }
-            else if (c == '"' && atFieldStart)
-            {
-                inQuotes = true;
-                atFieldStart = false;
-            }
-            else
-            {
-                atFieldStart = c == delimiter || c == '\n';
-            }
-        }
-
-        return inQuotes;
-    }
-
-    // RawRow is the line where the record ends; a quoted field may span several lines.
     private static int StartLine(int endLine, string raw) => endLine - raw.Count(c => c == '\n');
 
     private static int[] ColumnIndexes(string[] header)

@@ -46,6 +46,21 @@ public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         body.GetProperty("code").GetString().ShouldBe("INVALID_REQUEST");
         body.GetProperty("detail").GetString().ShouldNotBeNullOrWhiteSpace();
+        body.GetProperty("traceId").GetString().ShouldNotBeNullOrWhiteSpace();
+    }
+
+    [Fact]
+    public async Task Wrong_content_type_on_login_is_a_415_problem()
+    {
+        using var content = new StringContent("{}", System.Text.Encoding.UTF8, "text/plain");
+        var response = await factory.CreateClient().PostAsync("/api/v1/auth/login", content);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.UnsupportedMediaType);
+        response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        body.GetProperty("code").GetString().ShouldBe("UNSUPPORTED_MEDIA_TYPE");
+        body.GetProperty("detail").GetString().ShouldNotBeNullOrWhiteSpace();
+        body.GetProperty("traceId").GetString().ShouldNotBeNullOrWhiteSpace();
     }
 
     [Fact]

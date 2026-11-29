@@ -48,4 +48,12 @@ describe('uploadErrorMessage', () => {
     expect(uploadErrorMessage(new ApiError(0))).toMatchObject({ message: 'Yükleme tamamlanamadı.', retryable: true });
     expect(uploadErrorMessage(new ApiError(503)).retryable).toBe(true);
   });
+
+describe('uploadErrorMessage for a header problem without missing columns', () => {
+  it('shows the server reason instead of an empty list', () => {
+    const error = new ApiError(400, { code: 'HEADER_INVALID', detail: 'Başlık satırında kapanmayan bir tırnak var.' });
+
+    expect(uploadErrorMessage(error)).toEqual({ message: 'Başlık satırında kapanmayan bir tırnak var.', retryable: false });
+  });
+});
 });

@@ -9,6 +9,7 @@ const STORAGE_KEY = 'customer-import.session';
 const listeners = new Set<() => void>();
 let current: Session | null = read();
 let expired = false;
+let loggedOut = false;
 
 function read(): Session | null {
   try {
@@ -34,12 +35,20 @@ export const session = {
   get: () => current,
   start(next: Session) {
     expired = false;
+    loggedOut = false;
     write(next);
   },
   end(isExpired = false) {
     expired = isExpired;
     write(null);
   },
+  /** The user signed out on purpose: the next sign-in starts on the home page, not on their last page. */
+  logout() {
+    expired = false;
+    loggedOut = true;
+    write(null);
+  },
+  isLoggedOut: () => loggedOut,
   /** True when the last session ended because the server rejected the token, so login can say why. */
   isExpired: () => expired,
   subscribe(listener: () => void) {

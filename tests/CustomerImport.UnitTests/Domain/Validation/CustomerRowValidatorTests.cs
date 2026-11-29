@@ -123,4 +123,12 @@ public class CustomerRowValidatorTests
     {
         _sut.Validate(Valid() with { NationalId = nationalId }).ErrorCodes.ShouldBe([expected]);
     }
+
+    [Theory]
+    [InlineData("\u200B")]
+    [InlineData("\u200B\u200D ")]
+    public void Name_of_invisible_characters_only_is_missing(string name)
+    {
+        _sut.Validate(Valid() with { FirstName = name }).ErrorCodes.ShouldBe([ImportErrorCodes.RequiredFirstName]);
+    }
 }

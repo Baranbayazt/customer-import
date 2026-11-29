@@ -26,7 +26,10 @@ const RULE_MESSAGES: Record<string, string> = {
 
 export function uploadErrorMessage(error: ApiError): UploadErrorMessage {
   if (error.code === 'HEADER_INVALID') {
-    return { message: 'Zorunlu sütunlar eksik:', items: error.missingColumns, retryable: false };
+    // Without a list the problem is the header line itself (an open quote); the server says which.
+    return error.missingColumns.length > 0
+      ? { message: 'Zorunlu sütunlar eksik:', items: error.missingColumns, retryable: false }
+      : { message: error.detail ?? 'Başlık satırı okunamadı.', retryable: false };
   }
   const rule = error.code && RULE_MESSAGES[error.code];
   if (rule) return { message: rule, retryable: false };

@@ -92,4 +92,24 @@ public class CsvErrorReportWriterTests
 
         public override void SetLength(long value) => throw new NotSupportedException();
     }
+
+    [Fact]
+    public async Task Nothing_is_written_when_reading_the_first_row_fails()
+    {
+        var destination = new MemoryStream();
+
+        await Should.ThrowAsync<InvalidOperationException>(() =>
+            new CsvErrorReportWriter().WriteAsync(destination, Failing(), CancellationToken.None));
+
+        destination.Length.ShouldBe(0);
+    }
+
+    private static async IAsyncEnumerable<ImportRowError> Failing()
+    {
+        await Task.Yield();
+        throw new InvalidOperationException("database unavailable");
+#pragma warning disable CS0162
+        yield break;
+#pragma warning restore CS0162
+    }
 }

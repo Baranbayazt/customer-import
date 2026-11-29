@@ -96,7 +96,12 @@ export function uploadFile<T>(path: string, file: File, { onProgress, signal }: 
     xhr.onload = () => {
       const body = xhr.responseText;
       if (xhr.status >= 200 && xhr.status < 300) {
-        resolve(JSON.parse(body) as T);
+        try {
+          resolve(JSON.parse(body) as T);
+        } catch {
+          // A proxy that drops the body must not leave the upload card waiting forever.
+          reject(new ApiError(xhr.status));
+        }
         return;
       }
       onUnauthorized(xhr.status);

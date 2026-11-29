@@ -105,6 +105,11 @@ public sealed class ImportUploadService(
             header = await headerInspector.InspectAsync(content, cancellationToken);
         }
 
+        if (header.HasOpenQuote)
+        {
+            throw new ValidationFailedException(ErrorCodes.HeaderInvalid, "Başlık satırında kapanmayan bir tırnak var.");
+        }
+
         if (header.MissingColumns.Count > 0)
         {
             throw new ValidationFailedException(

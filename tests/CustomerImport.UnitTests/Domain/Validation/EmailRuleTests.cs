@@ -14,6 +14,15 @@ public class EmailRuleTests
         normalized.ShouldBe(expected);
     }
 
+    [Fact]
+    public void Length_limit_counts_characters_not_utf16_units()
+    {
+        var local = string.Concat(Enumerable.Repeat("😀", 124));
+
+        EmailRule.TryNormalize(local + "@ab.com", out _).ShouldBeTrue();
+        EmailRule.TryNormalize(local + string.Concat(Enumerable.Repeat("😀", 124)) + "@ab.com", out _).ShouldBeFalse();
+    }
+
     [Theory]
     [InlineData("zeynep@@ornek")]
     [InlineData("no-at-sign.com")]

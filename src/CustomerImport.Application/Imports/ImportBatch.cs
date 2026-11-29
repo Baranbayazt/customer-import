@@ -22,5 +22,5 @@ public static class ImportFailureReasons
     public const string OutcomeNotRecorded = "İşlem sonucu ilk denemede kaydedilemedi; sayaçlar son kaydedilen hâlidir.";
 
     public static string MalformedFrom(int rowNumber) =>
-        $"{rowNumber}. satırda kapanmayan bir tırnak var; dosyanın bu satırdan sonrası okunamadı.";
+        $"{rowNumber}. satırda tırnak işareti satır sonunu aşıyor (kapanmayan ya da başka satırda kapanan bir tırnak); dosyanın bu satırdan sonrası okunmadı.";
 }

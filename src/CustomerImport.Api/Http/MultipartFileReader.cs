@@ -30,6 +30,8 @@ public static class MultipartFileReader
                 && disposition.Name.Equals(FileFieldName, StringComparison.Ordinal))
             {
                 var fileName = HeaderUtilities.RemoveQuotes(disposition.FileNameStar.HasValue ? disposition.FileNameStar : disposition.FileName).Value ?? string.Empty;
+                // Control characters have no place in a file name, and a NUL cannot be stored in PostgreSQL.
+                fileName = string.Concat(fileName.Where(c => !char.IsControl(c)));
                 return await onFile(new ClientBodyStream(section.Body), fileName);
             }
         }

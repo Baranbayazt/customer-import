@@ -136,8 +136,9 @@ sağlayıcılarda yok); her test sınıfı kendi veritabanını oluşturup siler
 push'ta biçim denetimi, derleme, tüm testler ve **satır ≥ %80, dal ≥ %80** coverage eşiğini çalıştırır;
 ayrıca Docker imajlarını derleyip sistemi ayağa kaldırır ve örnek dosyayı API ile nginx üzerinden işletir.
 
-Son ölçüm (`src/**`, migration'lar hariç): satır **%97,1**, dal **%94,1**; 290 unit + 110 entegrasyon
-testi (arayüzde ayrıca 53 Vitest testi). Paket art arda defalarca çalıştırıldı, kararsız test görülmedi.
+Son ölçüm (`src/**`, migration'lar hariç): satır **%96,8**, dal **%93,7**; 314 unit + 119 entegrasyon
+testi (arayüzde ayrıca 68 Vitest testi). Birim testleri CI'da bir kez de `Europe/Istanbul` saat
+diliminde koşar. Paket art arda defalarca çalıştırıldı, kararsız test görülmedi.
 
 ## Varsayımlar
 
@@ -146,8 +147,7 @@ testi (arayüzde ayrıca 53 Vitest testi). Paket art arda defalarca çalıştır
 - **Mükerrer müşteri yalnız T.C. kimlik numarasıyla** belirlenir; müşteri numarası benzersiz değildir.
   Mükerrer satır atlanır ve sayılır, mevcut kayıt güncellenmez. Dosya içi tekrarda ilk satır kazanır.
 - **Sekiz alanın sekizi de zorunludur.**
-- **Satır numarası** dosyadaki fiziksel satırdır (başlık 1, ilk veri satırı 2); tırnak içinde satır
-  sonu olan kayıtta kaydın başladığı satır.
+- **Satır numarası** dosyadaki fiziksel satırdır (başlık 1, ilk veri satırı 2).
 - **Dosya:** UTF-8 (BOM olabilir), ilk satır başlık; ayraç `,` `;` ya da sekme (başlıktan algılanır);
   sütunlar ada göre eşlenir (büyük/küçük harf, boşluk, `_`, `-` duyarsız); satır sonu `\n` ya da `\r\n`.
 - **Tarihler:** `yyyy-MM-dd`, `dd.MM.yyyy`, `dd/MM/yyyy`; kayıt tarihi saat içerebilir. Saat dilimi
@@ -164,9 +164,13 @@ testi (arayüzde ayrıca 53 Vitest testi). Paket art arda defalarca çalıştır
 
 - Sistem tek süreçtir (API + işleyiciler). Birden çok kopya için gereken kalp atışı/toplayıcı kodlanmadı
   (ARCHITECTURE.md § 10).
-- Kapanmayan bir tırnak (sonraki bir satırdaki başıboş tırnakla "kapanmış" görünse bile) işi o satırda
-  durdurur; önceki satırlar aktarılmış olarak kalır ve neden işin ayrıntısında gösterilir.
-- Kısa bir veritabanı kesintisinde iş kuyruğa döner ve son kaydedilen satırdan devam eder.
+- Tırnak içinde satır sonu desteklenmez. Kapanmayan bir tırnak, başka satırda "kapanan" bir tırnak ya
+  da gerçekten çok satırlı bir alan işi o satırda durdurur; önceki satırlar aktarılmış kalır ve neden
+  işin ayrıntısında gösterilir. Üçü birbirinden ayırt edilemez; sessizce satır kaybetmek yerine durmak
+  seçildi.
+- Kısa bir veritabanı kesintisinde iş kuyruğa döner ve son kaydedilen satırdan devam eder; açılışta
+  veritabanına ulaşılamazsa işleyiciler bağlantı gelene kadar bekler. Uzun bir kesintide (onlarca
+  saniye) iş "İşleniyor"da kalabilir ve bir sonraki açılışta devam eder.
 - Pasif bir hesabın varlığı `ACCOUNT_DISABLED` yanıtından anlaşılabilir (eczanem'deki davranışla aynı, bilinçli).
 - Yüklenen dosyalar ve hatalı satırların ham içeriği kişisel veri içerir ve süresiz saklanır; saklama
   politikası üretim notu olarak yazıldı.
