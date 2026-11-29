@@ -15,6 +15,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\CustomerImport.Api\CustomerImport.Api.csproj" />
+    <ProjectReference Include="..\..\tools\CustomerImport.CsvGenerator\CustomerImport.CsvGenerator.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
