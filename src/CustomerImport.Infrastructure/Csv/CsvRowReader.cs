@@ -36,7 +36,8 @@ public sealed class CsvRowReader : ICsvRowReader
         };
 
         using var text = new StreamReader(content, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
-        using var parser = new CsvParser(text, config);
+        using var guarded = new QuotedLineBreakCutoff(text, delimiter);
+        using var parser = new CsvParser(guarded, config);
 
         if (!await parser.ReadAsync())
         {
@@ -54,10 +55,10 @@ public sealed class CsvRowReader : ICsvRowReader
             var span = WithoutTerminator(rawRecord);
             var openAtEnd = CsvQuoting.EndsInsideQuotes(rawRecord, delimiter);
 
-            // RawRow is the line the record ends on; at the end of the file inside quotes it is one past
-            // the last line break, so the record's own terminator counts as well. Blank lines before
-            // the record are not part of it, so they never shift the start.
-            var startLine = StartLine(parser.RawRow, openAtEnd ? rawRecord : span);
+            // RawRow is the line the record ends on, so a complete record starts that many line breaks
+            // earlier. A record cut inside quotes ends in the middle of the file, where RawRow depends
+            // on how the cut fell; Row, the line the parser started the record on, is exact there.
+            var startLine = openAtEnd ? parser.Row : StartLine(parser.RawRow, span);
             if (openAtEnd || span.Contains('\n'))
             {
                 // A line break inside quotes: either a quote left open (the "record" swallowed the rows

@@ -10,6 +10,13 @@ public sealed class ImportOptions
     [Range(100, 100_000)]
     public int BatchSize { get; init; } = 5_000;
 
+    /// <summary>
+    /// A batch is also cut when its rows reach this size (UTF-16 text), so a file of very wide rows
+    /// cannot hold BatchSize × 64 KB in memory at once.
+    /// </summary>
+    [Range(1_024, long.MaxValue)]
+    public long MaxBatchBytes { get; init; } = 32L * 1024 * 1024;
+
     /// <summary>Files processed at the same time.</summary>
     [Range(1, 16)]
     public int WorkerCount { get; init; } = 3;
