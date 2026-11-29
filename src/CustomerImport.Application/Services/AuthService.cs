@@ -11,7 +11,10 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher passwordH
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
     {
-        var user = await users.FindByUsernameAsync(request.Username, cancellationToken);
+        // A NUL byte cannot be sent to PostgreSQL; no stored username contains one, so it is simply unknown.
+        var user = request.Username.Contains('\0')
+            ? null
+            : await users.FindByUsernameAsync(request.Username, cancellationToken);
 
         if (user is null)
         {

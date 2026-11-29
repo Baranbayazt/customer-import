@@ -16,7 +16,8 @@ public static class ProblemDetailsSetup
         });
         services.AddExceptionHandler<GlobalExceptionHandler>();
 
-        services.Configure<ApiBehaviorOptions>(options => options.InvalidModelStateResponseFactory = context =>
+        // PostConfigure: AddControllers registers its own factory and would replace one set with Configure.
+        services.PostConfigure<ApiBehaviorOptions>(options => options.InvalidModelStateResponseFactory = context =>
         {
             var errors = context.ModelState
                 .Where(entry => entry.Value is { Errors.Count: > 0 })
@@ -24,8 +25,12 @@ public static class ProblemDetailsSetup
             var problem = ProblemFactory.Create(
                 StatusCodes.Status400BadRequest, ErrorCodes.InvalidRequest, "İstek alanları geçersiz.",
                 new Dictionary<string, object?> { ["errors"] = errors });
-            return new ObjectResult(problem) { StatusCode = StatusCodes.Status400BadRequest, ContentTypes = { "application/problem+json" } };
+            // JsonResult, not ObjectResult: a controller's [Produces("application/json")] rewrites an
+            // ObjectResult's content type, and this response must stay application/problem+json.
+            return new JsonResult(problem) { StatusCode = StatusCodes.Status400BadRequest, ContentType = "application/problem+json" };
         });
+        // Parser messages name internal types ("...could not be converted to CustomerImport...").
+        services.Configure<JsonOptions>(options => options.AllowInputFormatterExceptionMessages = false);
         return services;
     }
 

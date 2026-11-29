@@ -34,12 +34,13 @@ internal sealed class ImportJobRepository(AppDbContext db) : IImportJobRepositor
             query = query.Where(j => j.Status == status);
         }
 
-        if (filter.From is { } from)
+        // Npgsql writes timestamptz parameters only with offset 0; a client in Türkiye sends +03:00.
+        if (filter.From?.ToUniversalTime() is { } from)
         {
             query = query.Where(j => j.CreatedDate >= from);
         }
 
-        if (filter.To is { } to)
+        if (filter.To?.ToUniversalTime() is { } to)
         {
             query = query.Where(j => j.CreatedDate <= to);
         }
