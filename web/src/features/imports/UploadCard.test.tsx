@@ -70,4 +70,19 @@ describe('UploadCard', () => {
 
     expect(await screen.findByRole('link', { name: /IMP-20261129-000042/ })).toHaveAttribute('href', '/imports/abc');
   });
+
+  it('keeps uploading when the user navigates away from the page', async () => {
+    let signal: AbortSignal | undefined;
+    uploadMock.mockImplementation((_path, _file, options) => {
+      signal = options.signal;
+      return new Promise(() => {});
+    });
+    const user = userEvent.setup({ applyAccept: false });
+    const view = renderWithProviders(<UploadCard />);
+    await user.upload(screen.getByLabelText('CSV dosyası seç'), csv());
+
+    view.unmount();
+
+    expect(signal?.aborted).toBe(false);
+  });
 });

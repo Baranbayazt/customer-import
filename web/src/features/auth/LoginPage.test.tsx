@@ -2,8 +2,14 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { session } from '../../lib/auth';
+import { Route, Routes, useLocation } from 'react-router';
 import { renderWithProviders } from '../../test/render';
 import { LoginPage } from './LoginPage';
+
+function Where() {
+  const location = useLocation();
+  return <p data-testid="where">{location.pathname + location.search}</p>;
+}
 
 describe('LoginPage', () => {
   const fetchMock = vi.fn<typeof fetch>();
@@ -62,5 +68,34 @@ describe('LoginPage', () => {
 
     expect(screen.getByLabelText('Kullanıcı adı')).toHaveValue('user2');
     expect(screen.getByLabelText('Parola')).toHaveValue('user2');
+  });
+
+  it('tells a disabled account that it is disabled, not that the password is wrong', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ status: 401, code: 'ACCOUNT_DISABLED', detail: 'Hesap pasif durumda.' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/problem+json' },
+      }),
+    );
+    await submit('user2', 'user2');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Hesabınız pasif');
+  });
+
+  it('returns to the page the user was sent away from', async () => {
+    fetchMock.mockResolvedValue(Response.json({ accessToken: 'jwt-1', tokenType: 'Bearer', expiresIn: 3600 }));
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="*" element={<Where />} />
+      </Routes>,
+      undefined,
+      [{ pathname: '/login', state: { from: '/?status=Completed&page=2' } }],
+    );
+    await user.type(screen.getByLabelText('Kullanıcı adı'), 'user1');
+    await user.type(screen.getByLabelText('Parola'), 'user1{Enter}');
+
+    expect(await screen.findByTestId('where')).toHaveTextContent('/?status=Completed&page=2');
   });
 });

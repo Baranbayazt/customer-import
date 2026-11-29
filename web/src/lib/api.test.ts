@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, api, downloadFile, filenameFromDisposition, toApiError } from './api';
+import { ApiError, api, downloadFile, filenameFromDisposition, toApiError, uploadFile } from './api';
 import { session } from './auth';
 
 function problem(status: number, body: object) {
@@ -125,4 +125,31 @@ describe('downloadFile', () => {
     expect(revoke).toHaveBeenCalledWith('blob:x');
     expect(document.querySelector('a[download]')).toBeNull();
   });
+
+describe('uploadFile', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('rejects instead of hanging when a success response has no JSON body', async () => {
+    class EmptyBodyXhr {
+      status = 202;
+      responseText = '';
+      upload = {};
+      onload: (() => void) | null = null;
+      open() {}
+      setRequestHeader() {}
+      getResponseHeader() {
+        return null;
+      }
+      abort() {}
+      send() {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+    vi.stubGlobal('XMLHttpRequest', EmptyBodyXhr);
+
+    const result = uploadFile('/imports', new File(['x'], 'a.csv'), { onProgress: () => {}, signal: new AbortController().signal });
+
+    await expect(result).rejects.toBeInstanceOf(ApiError);
+  });
+});
 });
