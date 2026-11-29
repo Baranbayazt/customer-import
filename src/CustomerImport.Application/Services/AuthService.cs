@@ -33,4 +33,8 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher passwordH
         var token = tokens.Create(user);
         return new LoginResponse(token.Value, "Bearer", token.ExpiresInSeconds);
     }
+
+    /// <summary>Checked on every request, so a deactivated account loses access before its token expires.</summary>
+    public async Task<bool> IsUserActiveAsync(Guid userId, CancellationToken cancellationToken) =>
+        await users.FindByIdAsync(userId, cancellationToken) is { IsActive: true };
 }

@@ -2,7 +2,7 @@ using CustomerImport.Domain.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
-namespace CustomerImport.Api.Infrastructure;
+namespace CustomerImport.Api.Http;
 
 /// <summary>Single place where exceptions become RFC 9457 responses with a stable <c>code</c>.</summary>
 public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails, ILogger<GlobalExceptionHandler> logger)
