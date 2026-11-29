@@ -19,8 +19,9 @@ public static partial class SpreadsheetSafe
     /// (Turkish Excel uses ';') splits it again, and a line break inside a quoted field starts a new row
     /// there, so every text that starts after a separator or a line break is escaped.
     /// </summary>
-    public static string EscapeEmbedded(string rawLine) => FieldStart().Replace(rawLine, "$1'");
+    public static string EscapeEmbedded(string rawLine) => FieldStart().Replace(rawLine, "$1$2'");
 
-    [GeneratedRegex(@"(^|[,;\t\n]|\r(?!\n))(?=[=+\-@\r\n＝＋－＠])")]
+    // A quoted field ("=…") is unwrapped by the spreadsheet, so the apostrophe goes after the quotes.
+    [GeneratedRegex(@"(^|[,;\t\n]|\r(?!\n))(""*)(?=[=+\-@\r\n＝＋－＠])")]
     private static partial Regex FieldStart();
 }
