@@ -99,7 +99,7 @@ export function ImportsPage() {
             </EmptyState>
           )
         ) : (
-          <ImportsTable jobs={data?.items} />
+          <ImportsTable jobs={data?.items} stale={query.isPlaceholderData} />
         )}
 
         {data && data.totalPages > 1 && (
