@@ -70,6 +70,24 @@ public class GlobalExceptionHandlerTests
     }
 
     [Fact]
+    public async Task Client_disconnect_is_not_treated_as_a_server_error()
+    {
+        var services = new ServiceCollection().AddLogging().AddProblemDetails().BuildServiceProvider();
+        using var aborted = new CancellationTokenSource();
+        await aborted.CancelAsync();
+        var context = new DefaultHttpContext { RequestServices = services, RequestAborted = aborted.Token };
+        context.Response.Body = new MemoryStream();
+        var handler = new GlobalExceptionHandler(
+            services.GetRequiredService<IProblemDetailsService>(), NullLogger<GlobalExceptionHandler>.Instance);
+
+        var handled = await handler.TryHandleAsync(context, new OperationCanceledException(), CancellationToken.None);
+
+        handled.ShouldBeTrue();
+        context.Response.StatusCode.ShouldBe(499);
+        context.Response.Body.Length.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task Unexpected_exception_returns_500_without_leaking_details()
     {
         var (status, body) = await Handle(new InvalidOperationException("SELECT secret FROM users"));

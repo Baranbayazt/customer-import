@@ -88,6 +88,18 @@ public class SchemaTests(DatabaseFixture fixture) : IClassFixture<DatabaseFixtur
     }
 
     [Fact]
+    public async Task No_column_has_a_database_default()
+    {
+        // The application writes every column; identity columns are not column defaults.
+        var count = await _db.ScalarAsync<long>("""
+            SELECT count(*) FROM information_schema.columns
+            WHERE table_schema = 'public' AND column_default IS NOT NULL AND table_name <> '__EFMigrationsHistory'
+            """);
+
+        count.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task Reference_number_sequence_exists()
     {
         var next = await _db.ScalarAsync<long>("SELECT nextval('import_reference_seq')");

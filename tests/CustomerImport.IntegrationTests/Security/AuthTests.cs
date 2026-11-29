@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using CustomerImport.Application.Abstractions;
+using CustomerImport.Infrastructure.Persistence.Seeding;
 using CustomerImport.IntegrationTests.Fixtures;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CustomerImport.IntegrationTests.Security;
 
@@ -44,16 +47,22 @@ public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Seeding_is_idempotent_and_stores_hashed_passwords()
+    public async Task Seeding_is_idempotent_and_stores_verifiable_hashes()
     {
-        await factory.CreateAuthenticatedClientAsync();
+        _ = factory.CreateClient();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var seeder = scope.ServiceProvider.GetRequiredService<UserSeeder>();
+            await seeder.SeedAsync(CancellationToken.None);
+            await seeder.SeedAsync(CancellationToken.None);
+        }
 
         var users = await factory.Database.ScalarAsync<long>("SELECT count(*) FROM users");
-        var plain = await factory.Database.ScalarAsync<long>(
-            $"SELECT count(*) FROM users WHERE password_hash LIKE '%{ApiFactory.OperatorPassword}%'");
+        var hash = await factory.Database.ScalarAsync<string>("SELECT password_hash FROM users WHERE username = 'operator'");
 
         users.ShouldBe(2);
-        plain.ShouldBe(0);
+        hash.ShouldNotBe(ApiFactory.OperatorPassword);
+        factory.Services.GetRequiredService<IPasswordHasher>().Verify(hash, ApiFactory.OperatorPassword).ShouldBeTrue();
     }
 }
 

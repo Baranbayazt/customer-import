@@ -109,23 +109,14 @@ public class AuthServiceActiveUserTests
 
     private AuthService Sut() => new(_users, Substitute.For<IPasswordHasher>(), Substitute.For<ITokenService>());
 
-    [Fact]
-    public async Task Missing_user_is_not_active()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Active_check_is_delegated_to_the_repository(bool active)
     {
-        (await Sut().IsUserActiveAsync(Guid.NewGuid(), CancellationToken.None)).ShouldBeFalse();
-    }
+        var id = Guid.NewGuid();
+        _users.IsActiveAsync(id, Arg.Any<CancellationToken>()).Returns(active);
 
-    [Fact]
-    public async Task Deactivated_user_is_not_active_and_active_user_is()
-    {
-        var now = DateTimeOffset.UtcNow;
-        var active = User.Create("operator", "hash", UserRole.Operator, now);
-        var inactive = User.Create("old", "hash", UserRole.Operator, now);
-        inactive.Deactivate(now);
-        _users.FindByIdAsync(active.Id, Arg.Any<CancellationToken>()).Returns(active);
-        _users.FindByIdAsync(inactive.Id, Arg.Any<CancellationToken>()).Returns(inactive);
-
-        (await Sut().IsUserActiveAsync(active.Id, CancellationToken.None)).ShouldBeTrue();
-        (await Sut().IsUserActiveAsync(inactive.Id, CancellationToken.None)).ShouldBeFalse();
+        (await Sut().IsUserActiveAsync(id, CancellationToken.None)).ShouldBe(active);
     }
 }
