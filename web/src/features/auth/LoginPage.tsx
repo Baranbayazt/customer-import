@@ -109,7 +109,6 @@ export function LoginPage() {
                 >
                   Kullanıcı adı: <code>{account.username}</code> · Şifre: <code>{account.password}</code>
                 </button>
-                <span className="muted">{account.note}</span>
               </li>
             ))}
           </ul>
