@@ -1,5 +1,5 @@
 using System.Text.Json;
-using CustomerImport.Api.Infrastructure;
+using CustomerImport.Api.Http;
 using CustomerImport.Domain.Exceptions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;

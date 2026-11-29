@@ -102,3 +102,30 @@ public class AuthServiceTests
         _tokens.Received(1).Create(user);
     }
 }
+
+public class AuthServiceActiveUserTests
+{
+    private readonly IUserRepository _users = Substitute.For<IUserRepository>();
+
+    private AuthService Sut() => new(_users, Substitute.For<IPasswordHasher>(), Substitute.For<ITokenService>());
+
+    [Fact]
+    public async Task Missing_user_is_not_active()
+    {
+        (await Sut().IsUserActiveAsync(Guid.NewGuid(), CancellationToken.None)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Deactivated_user_is_not_active_and_active_user_is()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var active = User.Create("operator", "hash", UserRole.Operator, now);
+        var inactive = User.Create("old", "hash", UserRole.Operator, now);
+        inactive.Deactivate(now);
+        _users.FindByIdAsync(active.Id, Arg.Any<CancellationToken>()).Returns(active);
+        _users.FindByIdAsync(inactive.Id, Arg.Any<CancellationToken>()).Returns(inactive);
+
+        (await Sut().IsUserActiveAsync(active.Id, CancellationToken.None)).ShouldBeTrue();
+        (await Sut().IsUserActiveAsync(inactive.Id, CancellationToken.None)).ShouldBeFalse();
+    }
+}
