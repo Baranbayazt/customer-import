@@ -22,6 +22,7 @@ interface LoginResponse {
 }
 
 function loginErrorMessage(error: Error) {
+  if (error instanceof ApiError && error.code === 'ACCOUNT_DISABLED') return 'Hesabınız pasif durumda. Yöneticinize başvurun.';
   if (error instanceof ApiError && error.status === 401) return 'Kullanıcı adı ya da parola hatalı.';
   if (error instanceof ApiError && error.status === 0) return 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.';
   return 'Giriş şu an yapılamıyor. Biraz sonra yeniden deneyin.';
