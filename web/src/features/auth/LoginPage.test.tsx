@@ -56,7 +56,7 @@ describe('LoginPage', () => {
     const note = screen.getByRole('region', { name: 'Deneme hesapları' });
     expect(note).toHaveTextContent('Kullanıcı adı: user2');
     expect(note).toHaveTextContent('Şifre: user2');
-    expect(note).toHaveTextContent('herkesin');
+    expect(note).not.toHaveTextContent('görür');
 
     await user.click(screen.getByRole('button', { name: /user2/ }));
 
