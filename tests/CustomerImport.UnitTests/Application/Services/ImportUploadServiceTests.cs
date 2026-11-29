@@ -24,7 +24,7 @@ public class ImportUploadServiceTests
     private readonly IImportJobRepository _jobs = Substitute.For<IImportJobRepository>();
     private readonly IImportJobSignal _signal = Substitute.For<IImportJobSignal>();
     private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 11, 29, 10, 0, 0, TimeSpan.Zero));
-    private readonly ImportOptions _options = new() { MaxRows = 3, MaxFileSizeBytes = 10_000 };
+    private readonly ImportOptions _options = new() { MaxRows = 3, MaxFileSizeBytes = 200_000 };
     private readonly ImportUploadService _sut;
 
     public ImportUploadServiceTests()
