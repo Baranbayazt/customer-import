@@ -89,6 +89,12 @@ describe('filenameFromDisposition', () => {
     ).toBe('IMP-20261128-000042-hatalar.csv');
   });
 
+  it('reads an unquoted filename, as the API sends it', () => {
+    expect(filenameFromDisposition('attachment; filename=IMP-20261129-000001-hatalar.csv', 'x.csv')).toBe(
+      'IMP-20261129-000001-hatalar.csv',
+    );
+  });
+
   it('uses the fallback when the header is missing', () => {
     expect(filenameFromDisposition(null, 'x.csv')).toBe('x.csv');
   });

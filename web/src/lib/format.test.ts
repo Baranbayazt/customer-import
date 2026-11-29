@@ -13,6 +13,7 @@ describe('format', () => {
   });
 
   it('formats durations compactly', () => {
+    expect(formatDuration(0.4)).toBe('< 1 sn');
     expect(formatDuration(42)).toBe('42 sn');
     expect(formatDuration(137.4)).toBe('2 dk 17 sn');
     expect(formatDuration(120)).toBe('2 dk');

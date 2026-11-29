@@ -6,6 +6,7 @@ describe('errorCodeLabel', () => {
     ['INVALID_NATIONAL_ID_CHECKSUM', 'TCKN kontrol hanesi hatalı'],
     ['DUPLICATE_NATIONAL_ID_IN_FILE', 'Dosya içinde mükerrer TCKN'],
     ['DUPLICATE_NATIONAL_ID_EXISTING', 'Sistemde kayıtlı TCKN'],
+    ['INVALID_NATIONAL_ID_FORMAT', 'TCKN biçimi hatalı'],
     ['INVALID_EMAIL', 'Geçersiz e-posta'],
     ['MALFORMED_ROW', 'Satır yapısı bozuk'],
   ])('%s -> %s', (code, label) => {
