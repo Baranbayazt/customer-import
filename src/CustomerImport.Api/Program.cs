@@ -33,7 +33,8 @@ await using (var scope = app.Services.CreateAsyncScope())
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
-app.UseSerilogRequestLogging();
+// The middleware would otherwise write to the static Log.Logger, which preserveStaticLogger leaves silent.
+app.UseSerilogRequestLogging(options => options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
 // Swagger UI is middleware, not an endpoint; after UseAuthorization the fallback policy would apply to it.
 app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Customer Import API v1"));
 app.UseAuthentication();
