@@ -17,6 +17,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string OperatorPassword = "operator-test-password";
     public const string AdminPassword = "admin-test-password";
+    public const string Operator2Password = "operator2-test-password";
+    public const string InactivePassword = "inactive-test-password";
     public const string SigningKey = "integration-test-signing-key-0123456789abcdef";
 
     public TestDatabase Database { get; private set; } = null!;
@@ -39,6 +41,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 ["Jwt:SigningKey"] = SigningKey,
                 ["Seed:OperatorPassword"] = OperatorPassword,
                 ["Seed:AdminPassword"] = AdminPassword,
+                ["Seed:Operator2Password"] = Operator2Password,
+                ["Seed:InactivePassword"] = InactivePassword,
                 ["Storage:RootPath"] = StoragePath,
                 ["Import:PollInterval"] = "01:00:00",
                 ["Import:BatchSize"] = "1000",
@@ -89,7 +93,12 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public async Task<HttpClient> CreateAuthenticatedClientAsync(string username = "operator")
     {
         var client = CreateClient();
-        var password = username == "admin" ? AdminPassword : OperatorPassword;
+        var password = username switch
+        {
+            "admin" => AdminPassword,
+            "operator2" => Operator2Password,
+            _ => OperatorPassword,
+        };
         var response = await client.PostAsJsonAsync("/api/v1/auth/login", new { username, password });
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<LoginBody>();
