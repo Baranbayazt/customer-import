@@ -22,6 +22,10 @@ public class PhoneNormalizerTests
     [InlineData("+44 20 7946 0958")] // not Turkish
     [InlineData("+65 9123 4567")] // Singapore: 10 digits once the country code is dropped
     [InlineData("+372 512 3456")] // Estonia
+    [InlineData("(+65) 9123 4567")] // country code after a bracket
+    [InlineData("tel:+65 9123 4567")]
+    [InlineData("441234567890")] // 12 digits that do not start with 90
+    [InlineData("53212345678")] // 11 digits without the leading 0
     [InlineData("5551234")]
     [InlineData("0000000000")] // area code cannot start with 0
     [InlineData("abc")]
