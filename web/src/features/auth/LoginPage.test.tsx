@@ -1,0 +1,50 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { session } from '../../lib/auth';
+import { renderWithProviders } from '../../test/render';
+import { LoginPage } from './LoginPage';
+
+describe('LoginPage', () => {
+  const fetchMock = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockReset();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function submit(username: string, password: string) {
+    const user = userEvent.setup();
+    renderWithProviders(<LoginPage />);
+    await user.type(screen.getByLabelText('Kullanıcı adı'), username);
+    await user.type(screen.getByLabelText('Parola'), `${password}{Enter}`);
+  }
+
+  it('says credentials are wrong on 401 without revealing which one', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ status: 401 }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/problem+json' },
+      }),
+    );
+    await submit('operator', 'yanlis');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Kullanıcı adı ya da parola hatalı');
+    expect(session.get()).toBeNull();
+  });
+
+  it('disables the button while signing in', async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    await submit('operator', 'parola');
+
+    expect(screen.getByRole('button', { name: 'Giriş yapılıyor…' })).toBeDisabled();
+  });
+
+  it('starts a session on success', async () => {
+    fetchMock.mockResolvedValue(Response.json({ accessToken: 'jwt-1', tokenType: 'Bearer', expiresIn: 3600 }));
+    await submit('operator', 'parola');
+
+    await vi.waitFor(() => expect(session.get()).toEqual({ token: 'jwt-1', username: 'operator' }));
+  });
+});
