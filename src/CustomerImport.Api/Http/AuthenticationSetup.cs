@@ -1,0 +1,68 @@
+using System.Security.Claims;
+using CustomerImport.Application.Contracts;
+using CustomerImport.Application.Services;
+using CustomerImport.Domain.Exceptions;
+using CustomerImport.Domain.Users;
+using CustomerImport.Infrastructure.Security;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+
+namespace CustomerImport.Api.Http;
+
+public static class AuthenticationSetup
+{
+    /// <summary>
+    /// Every endpoint requires a valid token unless it opts out with [AllowAnonymous] — the same
+    /// shape as eczanem's global JwtAuthGuard with @Public().
+    /// </summary>
+    public static IServiceCollection AddJwtAuthentication(this IServiceCollection services)
+    {
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<IOptions<JwtOptions>>((bearer, jwt) =>
+            {
+                bearer.MapInboundClaims = false;
+                bearer.TokenValidationParameters = JwtTokenService.ValidationParameters(jwt.Value);
+                bearer.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = RejectInactiveUsersAsync,
+                    OnChallenge = WriteUnauthorizedProblemAsync,
+                };
+            });
+
+        services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+        return services;
+    }
+
+    public static UserContext ToUserContext(this ClaimsPrincipal principal) =>
+        new(Guid.Parse(principal.FindFirstValue(JwtRegisteredClaimNames.Sub)!),
+            Enum.Parse<UserRole>(principal.FindFirstValue(JwtTokenService.RoleClaimType)!));
+
+    // Port of eczanem jwt.strategy: the user behind the token must still exist and be active.
+    // The role must also be one this API issues, so ToUserContext can never fail on a signed token.
+    private static async Task RejectInactiveUsersAsync(TokenValidatedContext context)
+    {
+        var subject = context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Sub);
+        var role = context.Principal?.FindFirstValue(JwtTokenService.RoleClaimType);
+        var auth = context.HttpContext.RequestServices.GetRequiredService<AuthService>();
+        if (!Guid.TryParse(subject, out var userId)
+            || !Enum.GetNames<UserRole>().Contains(role, StringComparer.Ordinal)
+            || !await auth.IsUserActiveAsync(userId, context.HttpContext.RequestAborted))
+        {
+            context.Fail("User is missing or inactive.");
+        }
+    }
+
+    private static async Task WriteUnauthorizedProblemAsync(JwtBearerChallengeContext context)
+    {
+        context.HandleResponse();
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        var problem = ProblemFactory.Create(
+            StatusCodes.Status401Unauthorized, ErrorCodes.Unauthorized, "Geçerli bir erişim jetonu gerekiyor.");
+        await context.HttpContext.RequestServices.GetRequiredService<IProblemDetailsService>()
+            .WriteAsync(new ProblemDetailsContext { HttpContext = context.HttpContext, ProblemDetails = problem });
+    }
+}

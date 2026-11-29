@@ -1,0 +1,72 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      TEST_DATABASE_URL: Host=localhost;Port=5432;Username=postgres;Password=postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore
+      - run: dotnet format --verify-no-changes --no-restore
+      - run: dotnet build --no-restore -c Release
+      - run: dotnet test --no-build -c Release --settings coverlet.runsettings --results-directory TestResults
+      - run: dotnet tool install -g dotnet-reportgenerator-globaltool
+      - run: reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:coverage -reporttypes:"Cobertura;TextSummary"
+      - run: cat coverage/Summary.txt
+      - run: python3 scripts/check_coverage.py coverage/Cobertura.xml 80 80
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose build
+      - run: docker compose up -d
+      - name: smoke test through the api
+        run: set -a && . ./.env && set +a && scripts/smoke.sh http://localhost:8080
+      - name: smoke test through nginx (web container)
+        run: |
+          set -a && . ./.env && set +a
+          curl -fsS http://localhost:3000/ | grep -q '<div id="root">'
+          scripts/smoke.sh http://localhost:3000
+      - name: restart keeps working (migrations already applied, users already seeded)
+        run: docker compose restart api && set -a && . ./.env && set +a && scripts/smoke.sh http://localhost:8080
+      - if: always()
+        run: docker compose logs api | tail -n 100
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm test -- --run
+      - run: npm run build

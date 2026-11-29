@@ -1,0 +1,10 @@
+/**
+ * The demo accounts the API seeds, with the default passwords from .env.example (a test keeps the
+ * two in step). This is a take-home demo: the defaults are already public in the repository, and a
+ * changed .env simply makes the note out of date, never the login wrong.
+ */
+export const DEMO_ACCOUNTS = [
+  { username: 'admin', password: 'admin', envVar: 'SEED_ADMIN_PASSWORD' },
+  { username: 'user1', password: 'user1', envVar: 'SEED_USER1_PASSWORD' },
+  { username: 'user2', password: 'user2', envVar: 'SEED_USER2_PASSWORD' },
+] as const;

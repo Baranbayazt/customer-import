@@ -1,0 +1,13 @@
+bin/
+obj/
+*.user
+.vs/
+.idea/
+TestResults/
+coverage/
+*.coverage
+.env
+uploads/
+node_modules/
+web/dist/
+*.log
