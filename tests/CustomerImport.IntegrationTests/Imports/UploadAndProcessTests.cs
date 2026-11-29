@@ -28,6 +28,42 @@ public class UploadAndProcessTests(ApiFactory factory) : IClassFixture<ApiFactor
     }
 
     [Fact]
+    public async Task Location_is_relative_whatever_the_host_header()
+    {
+        var client = await factory.CreateAuthenticatedClientAsync();
+        client.DefaultRequestHeaders.Host = "evil.example:666";
+
+        var response = await ApiFactory.UploadAsync(client, new CsvBuilder().Valid().Build());
+
+        response.Headers.Location!.IsAbsoluteUri.ShouldBeFalse();
+        response.Headers.Location.ToString().ShouldStartWith("/api/v1/imports/");
+    }
+
+    [Fact]
+    public async Task Job_responses_are_never_cached()
+    {
+        var client = await factory.CreateAuthenticatedClientAsync();
+
+        var response = await client.GetAsync("/api/v1/imports");
+
+        response.Headers.CacheControl!.NoStore.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task File_name_loses_invisible_characters_and_is_capped_at_255()
+    {
+        var client = await factory.CreateAuthenticatedClientAsync();
+
+        var spoofed = await factory.UploadAndWaitAsync(client, new CsvBuilder().Valid().Build(), "inv\u202Evsc\u200B.csv");
+        var longName = await factory.UploadAndWaitAsync(client, new CsvBuilder().Valid().Build(), new string('a', 2_000) + ".csv");
+
+        spoofed.GetProperty("fileName").GetString().ShouldBe("invvsc.csv");
+        var name = longName.GetProperty("fileName").GetString()!;
+        name.Length.ShouldBe(255);
+        name.ShouldEndWith(".csv");
+    }
+
+    [Fact]
     public async Task Clean_file_is_accepted_at_once_and_fully_imported_in_the_background()
     {
         var client = await factory.CreateAuthenticatedClientAsync();

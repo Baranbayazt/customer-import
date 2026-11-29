@@ -55,7 +55,10 @@ public sealed class ProcessingHarness : IAsyncDisposable
     public async Task WriteFileAsync(string storedName, string content)
     {
         Directory.CreateDirectory(Root);
-        await File.WriteAllTextAsync(Path.Combine(Root, storedName), content);
+        var path = Path.Combine(Root, storedName);
+        await File.WriteAllTextAsync(path, content);
+        // The processor checks the stored file against the size recorded at upload.
+        await _db.ExecuteAsync($"UPDATE import_jobs SET file_size_bytes = {new FileInfo(path).Length} WHERE stored_file_name = '{storedName}'");
     }
 
     public async ValueTask DisposeAsync()

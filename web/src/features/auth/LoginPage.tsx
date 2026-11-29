@@ -40,7 +40,11 @@ export function LoginPage() {
     onSuccess: (response, { username }) => session.start({ token: response.accessToken, username }),
   });
 
-  if (current) return <Navigate to={from} replace />;
+  if (current) {
+    // Someone else signing in after an expiry must not land on the previous user's page.
+    const previous = session.expiredUser();
+    return <Navigate to={!previous || previous === current.username ? from : '/'} replace />;
+  }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

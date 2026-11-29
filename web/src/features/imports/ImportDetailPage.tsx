@@ -23,7 +23,9 @@ export function ImportDetailPage() {
 
   if (query.isPending) return <DetailSkeleton />;
 
-  if (query.isError) {
+  // A failed refresh of a job already on screen keeps it there (see the warning below); only a first
+  // load without data falls back to the error states.
+  if (query.isError && !query.data) {
     if (query.error instanceof ApiError && query.error.status === 404) {
       return (
         <Card>
@@ -59,6 +61,12 @@ export function ImportDetailPage() {
   return (
     <div className="stack">
       <DetailHeader job={job} />
+
+      {query.isError && (
+        <Alert tone="info" title="Güncel bilgi alınamadı; gösterilen son alınan durum.">
+          Sayfa birkaç saniye içinde yeniden denenecek.
+        </Alert>
+      )}
 
       {notice && (
         <Alert tone={notice.tone} title={notice.title}>

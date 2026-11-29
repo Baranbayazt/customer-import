@@ -98,4 +98,23 @@ describe('LoginPage', () => {
 
     expect(await screen.findByTestId('where')).toHaveTextContent('/?status=Completed&page=2');
   });
+
+  it('sends a different user to the home page after someone else\'s session expired', async () => {
+    session.start({ token: 'old', username: 'user2' });
+    session.end(true);
+    fetchMock.mockResolvedValue(Response.json({ accessToken: 'jwt-1', tokenType: 'Bearer', expiresIn: 3600 }));
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="*" element={<Where />} />
+      </Routes>,
+      undefined,
+      [{ pathname: '/login', state: { from: '/imports/of-user2' } }],
+    );
+    await user.type(screen.getByLabelText('Kullanıcı adı'), 'user1');
+    await user.type(screen.getByLabelText('Parola'), 'user1{Enter}');
+
+    expect(await screen.findByTestId('where')).toHaveTextContent(/^\/$/);
+  });
 });

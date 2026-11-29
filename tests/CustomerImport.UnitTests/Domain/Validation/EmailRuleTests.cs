@@ -24,6 +24,14 @@ public class EmailRuleTests
     }
 
     [Theory]
+    [InlineData("a\u0007b@ornek.com")]
+    [InlineData("ab\u200B@ornek.com")]
+    public void Control_and_invisible_characters_make_an_address_invalid(string value)
+    {
+        EmailRule.TryNormalize(value, out _).ShouldBeFalse();
+    }
+
+    [Theory]
     [InlineData("zeynep@@ornek")]
     [InlineData("no-at-sign.com")]
     [InlineData("@ornek.com")]
@@ -32,6 +40,7 @@ public class EmailRuleTests
     [InlineData("ayse @ornek.com")]
     [InlineData("ayse@ornek.")]
     [InlineData("ayse@.com")]
+    [InlineData("a@b..com")]
     public void Structurally_invalid_addresses_are_rejected(string value)
     {
         EmailRule.TryNormalize(value, out _).ShouldBeFalse();

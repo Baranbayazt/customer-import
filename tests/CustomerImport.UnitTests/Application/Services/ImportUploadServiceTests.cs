@@ -115,6 +115,20 @@ public class ImportUploadServiceTests
     }
 
     [Fact]
+    public async Task Windows_path_in_the_file_name_keeps_only_the_base_name()
+    {
+        var response = await Upload(Header + "a\n", @"C:\fakepath\musteri.csv");
+
+        response.FileName.ShouldBe("musteri.csv");
+    }
+
+    [Fact]
+    public async Task Exactly_the_row_limit_is_accepted()
+    {
+        await Upload(Header + "a\nb\nc\n");
+    }
+
+    [Fact]
     public async Task More_rows_than_allowed_is_rejected()
     {
         await ShouldReject(Upload(Header + "a\nb\nc\nd\n"), ErrorCodes.TooManyRows);

@@ -19,7 +19,12 @@ export function formatBytes(bytes: number) {
     value /= 1024;
     unit += 1;
   }
-  const rounded = value >= 10 ? Math.round(value) : value;
+  let rounded = value >= 10 ? Math.round(value) : value;
+  if (rounded >= 1024 && unit < units.length - 1) {
+    // 1 048 570 B is 1023.99 KB, which rounds to "1.024 KB": show it as 1 MB instead.
+    rounded = 1;
+    unit += 1;
+  }
   return `${decimalFormat.format(rounded)} ${units[unit]}`;
 }
 

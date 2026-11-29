@@ -15,6 +15,7 @@ public static class ErrorCodes
     public const string HeaderInvalid = "HEADER_INVALID";
     public const string TooManyRows = "TOO_MANY_ROWS";
     public const string FileTooLarge = "FILE_TOO_LARGE";
+    public const string RequestTooLarge = "REQUEST_TOO_LARGE";
     public const string UnsupportedMediaType = "UNSUPPORTED_MEDIA_TYPE";
     public const string ImportNotFinished = "IMPORT_NOT_FINISHED";
     public const string InternalError = "INTERNAL_ERROR";

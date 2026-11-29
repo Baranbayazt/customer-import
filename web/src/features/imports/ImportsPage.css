@@ -96,3 +96,9 @@
   width: 32px;
   padding: 0;
 }
+
+/* Rows from the previous filter or page while the new ones load. */
+.imports-table.is-stale tbody {
+  opacity: 0.5;
+  transition: opacity 150ms;
+}

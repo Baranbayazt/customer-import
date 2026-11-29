@@ -11,5 +11,8 @@ public interface IFileStorage
     /// <exception cref="FileNotFoundException">The file does not exist.</exception>
     Stream OpenRead(string name);
 
+    /// <exception cref="FileNotFoundException">The file does not exist.</exception>
+    long GetSize(string name);
+
     Task DeleteAsync(string name, CancellationToken cancellationToken);
 }

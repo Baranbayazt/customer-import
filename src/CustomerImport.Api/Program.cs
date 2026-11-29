@@ -3,6 +3,7 @@ using CustomerImport.Application;
 using CustomerImport.Infrastructure;
 using CustomerImport.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Net.Http.Headers;
 using Serilog;
 using Serilog.Formatting.Compact;
 
@@ -26,16 +27,43 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecu
 
 var app = builder.Build();
 
-await using (var scope = app.Services.CreateAsyncScope())
-{
-    await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
-}
+// About a minute for the database to come up before the process gives up (and a supervisor restarts it).
+await StartupRetry.RunAsync(
+    async () =>
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
+    },
+    attempts: 30,
+    delay: TimeSpan.FromSeconds(2),
+    TimeProvider.System,
+    app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Startup"),
+    CancellationToken.None);
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
-app.UseSerilogRequestLogging();
+// The middleware would otherwise write to the static Log.Logger, which preserveStaticLogger leaves silent.
+app.UseSerilogRequestLogging(options => options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
 // Swagger UI is middleware, not an endpoint; after UseAuthorization the fallback policy would apply to it.
 app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Customer Import API v1"));
+// API responses carry tokens, file names and customer data: no browser or proxy may keep a copy.
+app.Use((context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api"))
+    {
+        context.Response.OnStarting(() =>
+        {
+            if (!context.Response.Headers.ContainsKey(HeaderNames.CacheControl))
+            {
+                context.Response.Headers.CacheControl = "no-store";
+            }
+
+            return Task.CompletedTask;
+        });
+    }
+
+    return next(context);
+});
 app.UseAuthentication();
 app.UseAuthorization();
 

@@ -30,6 +30,9 @@ public sealed class UploadInspectionStream(Stream inner, long maxBytes) : Stream
     public bool HasOverlongLine { get; private set; }
 
     /// <summary>Non-blank physical lines minus the header. Quoted line breaks make this an estimate.</summary>
+    /// <summary>Anything besides line breaks and a leading UTF-8 BOM.</summary>
+    public bool HasContent => _nonBlankLines > 0 || _lineHasContent;
+
     public int DataRowCount => Math.Max(0, _nonBlankLines + (_lineHasContent ? 1 : 0) - 1);
 
     public override bool CanRead => true;
@@ -70,7 +73,9 @@ public sealed class UploadInspectionStream(Stream inner, long maxBytes) : Stream
             HasBareCarriageReturn = true;
         }
 
-        foreach (var b in chunk)
+        // A UTF-8 BOM at the very start is an encoding marker, not content.
+        var scan = BytesRead == chunk.Length && chunk.StartsWith((ReadOnlySpan<byte>)[0xEF, 0xBB, 0xBF]) ? chunk[3..] : chunk;
+        foreach (var b in scan)
         {
             if (_previousWasCarriageReturn && b != (byte)'\n')
             {

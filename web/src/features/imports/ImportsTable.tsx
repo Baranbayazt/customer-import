@@ -6,12 +6,15 @@ import { formatDateTime, formatNumber, formatPercent, formatRelative } from '../
 import { StatusBadge } from './StatusBadge';
 import type { ImportJob } from './types';
 
-/** `jobs` undefined means the first load: skeleton rows keep the layout from jumping. */
-export function ImportsTable({ jobs }: { jobs?: ImportJob[] }) {
+/**
+ * `jobs` undefined means the first load: skeleton rows keep the layout from jumping. `stale` marks rows
+ * kept from the previous filter or page while the new ones load, so they are not read as the result.
+ */
+export function ImportsTable({ jobs, stale = false }: { jobs?: ImportJob[]; stale?: boolean }) {
   const navigate = useNavigate();
 
   return (
-    <Table className="imports-table" aria-label="Aktarım geçmişi" aria-busy={!jobs}>
+    <Table className={`imports-table${stale ? ' is-stale' : ''}`} aria-label="Aktarım geçmişi" aria-busy={!jobs || stale}>
       <thead>
         <tr>
           <th>İşlem no</th>

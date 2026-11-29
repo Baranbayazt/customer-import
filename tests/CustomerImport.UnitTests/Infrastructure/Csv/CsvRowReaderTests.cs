@@ -228,4 +228,66 @@ public class CsvRowReaderTests
         error.RowNumber.ShouldBe(5);
         rows.Select(r => r.RowNumber).ShouldBe([2]);
     }
+
+    [Fact]
+    public async Task Open_quote_stops_reading_at_its_line_instead_of_pulling_the_rest_of_the_file_into_memory()
+    {
+        // Every field stays under the 64 KB field limit: the quote closes and a new one opens on each
+        // line, so only the record as a whole grows (12 MB here).
+        var chunk = new string('a', 30_000);
+        var tail = string.Concat(Enumerable.Repeat($"\n{chunk}\",\"{chunk}", 200));
+        var bytes = Encoding.UTF8.GetBytes($"{Header}\nC1,A,B,1,e,p,b,c\nC2,\"{chunk}{tail}\n\"\n");
+        var rows = new List<CsvRow>();
+
+        var error = await Should.ThrowAsync<MalformedFileException>(async () =>
+        {
+            await foreach (var row in _sut.ReadAsync(new ReadLimitStream(bytes, maxBytes: 512 * 1024), ',', CancellationToken.None))
+            {
+                rows.Add(row);
+            }
+        });
+
+        error.RowNumber.ShouldBe(3);
+        rows.Select(r => r.RowNumber).ShouldBe([2]);
+    }
+
+    /// <summary>Fails the test if more than <c>maxBytes</c> are read: the reader must not run ahead.</summary>
+    private sealed class ReadLimitStream(byte[] content, int maxBytes) : MemoryStream(content)
+    {
+        public override int Read(byte[] buffer, int offset, int count) => Check(base.Read(buffer, offset, count));
+
+        public override int Read(Span<byte> buffer) => Check(base.Read(buffer));
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            Task.FromResult(Read(buffer, offset, count));
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult(Read(buffer.Span));
+
+        private int Check(int read) => Position > maxBytes ? throw new InvalidOperationException($"Read past {maxBytes} bytes") : read;
+    }
+
+    [Fact]
+    public async Task Row_with_more_fields_than_the_header_is_malformed()
+    {
+        var rows = await Read($"{Header}\nC1,A,B,1,e,p,b,c,extra\n");
+
+        rows.ShouldHaveSingleItem().Fields.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task With_a_repeated_header_column_the_first_one_is_used()
+    {
+        var rows = await Read($"{Header},First Name\nC1,Ayşe,B,1,e,p,b,c,Ignored\n");
+
+        rows[0].Fields!.FirstName.ShouldBe("Ayşe");
+    }
+
+    [Fact]
+    public async Task Escaped_quote_does_not_close_an_open_field()
+    {
+        var (_, error) = await ReadUntilStop($"{Header}\nC1,A,B,1,e,p,b,c\nC2,\"a\"\"b,B,1,e,p,b,c\n");
+
+        error.RowNumber.ShouldBe(3);
+    }
 }

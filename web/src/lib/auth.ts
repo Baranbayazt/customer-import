@@ -10,6 +10,7 @@ const listeners = new Set<() => void>();
 let current: Session | null = read();
 let expired = false;
 let loggedOut = false;
+let expiredUser: string | null = null;
 
 function read(): Session | null {
   try {
@@ -40,14 +41,18 @@ export const session = {
   },
   end(isExpired = false) {
     expired = isExpired;
+    expiredUser = isExpired ? (current?.username ?? null) : null;
     write(null);
   },
   /** The user signed out on purpose: the next sign-in starts on the home page, not on their last page. */
   logout() {
     expired = false;
+    expiredUser = null;
     loggedOut = true;
     write(null);
   },
+  /** Whose session expired last: only that user is taken back to the page they were on. */
+  expiredUser: () => expiredUser,
   isLoggedOut: () => loggedOut,
   /** True when the last session ended because the server rejected the token, so login can say why. */
   isExpired: () => expired,

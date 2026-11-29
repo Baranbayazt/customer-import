@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, uploadFile } from '../../lib/api';
 import { renderWithProviders } from '../../test/render';
+import { session } from '../../lib/auth';
+import { cancelUpload } from './uploadStore';
 import { UploadCard } from './UploadCard';
 
 vi.mock('../../lib/api', async (importActual) => ({
@@ -23,6 +25,8 @@ async function choose(file: File) {
 describe('UploadCard', () => {
   beforeEach(() => {
     uploadMock.mockReset();
+    cancelUpload();
+    session.start({ token: 't', username: 'user1' });
   });
 
   it('rejects a non-CSV file before sending it', async () => {
@@ -84,5 +88,67 @@ describe('UploadCard', () => {
     view.unmount();
 
     expect(signal?.aborted).toBe(false);
+  });
+
+  it('shows a running upload again when the user comes back to the page', async () => {
+    uploadMock.mockImplementation((_path, _file, { onProgress }) => {
+      onProgress(30);
+      return new Promise(() => {});
+    });
+    const user = userEvent.setup({ applyAccept: false });
+    const first = renderWithProviders(<UploadCard />);
+    await user.upload(screen.getByLabelText('CSV dosyası seç'), csv());
+    first.unmount();
+
+    renderWithProviders(<UploadCard />);
+
+    expect(await screen.findByText('kasim.csv')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '30');
+    cancelUpload();
+  });
+
+  it('cancels a running upload on explicit logout', async () => {
+    let signal: AbortSignal | undefined;
+    uploadMock.mockImplementation((_path, _file, options) => {
+      signal = options.signal;
+      return new Promise(() => {});
+    });
+    await choose(csv());
+
+    session.logout();
+
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it('hides the cancel button once the file is sent, because the server keeps it anyway', async () => {
+    uploadMock.mockImplementation((_path, _file, { onProgress }) => {
+      onProgress(100);
+      return new Promise(() => {});
+    });
+    await choose(csv());
+
+    expect(await screen.findByText(/Sunucu dosyayı denetliyor/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'İptal' })).toBeNull();
+    cancelUpload();
+  });
+
+  it('moves focus to the result so keyboard and screen reader users hear it', async () => {
+    uploadMock.mockResolvedValue({ id: 'abc', referenceNo: 'IMP-20261129-000042', fileName: 'kasim.csv' });
+    await choose(csv());
+
+    const result = await screen.findByRole('status');
+    expect(result).toHaveFocus();
+  });
+
+  it('does not announce every percent of progress', async () => {
+    uploadMock.mockImplementation((_path, _file, { onProgress }) => {
+      onProgress(42);
+      return new Promise(() => {});
+    });
+    await choose(csv());
+
+    const bar = await screen.findByRole('progressbar');
+    expect(bar.closest('[aria-live]')).toBeNull();
+    cancelUpload();
   });
 });

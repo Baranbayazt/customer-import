@@ -79,7 +79,9 @@ public sealed class OrphanedJobApiFactory : ApiFactory
         var operatorId = await JobSeed.UserAsync(Database);
         Orphan = await JobSeed.JobAsync(Database, ImportStatus.Processing, owner: operatorId);
         Directory.CreateDirectory(StoragePath);
-        await File.WriteAllTextAsync(Path.Combine(StoragePath, Orphan.StoredFileName), new CsvBuilder().ValidRows(4).Build());
+        var path = Path.Combine(StoragePath, Orphan.StoredFileName);
+        await File.WriteAllTextAsync(path, new CsvBuilder().ValidRows(4).Build());
+        await Database.ExecuteAsync($"UPDATE import_jobs SET file_size_bytes = {new FileInfo(path).Length} WHERE id = '{Orphan.Id}'");
     }
 }
 

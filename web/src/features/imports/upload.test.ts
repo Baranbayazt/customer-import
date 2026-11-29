@@ -56,4 +56,18 @@ describe('uploadErrorMessage for a header problem without missing columns', () =
     expect(uploadErrorMessage(error)).toEqual({ message: 'Başlık satırında kapanmayan bir tırnak var.', retryable: false });
   });
 });
+
+  it('does not offer a retry when the server accepted the file but its answer was lost', () => {
+    expect(uploadErrorMessage(new ApiError(202))).toEqual({
+      message: 'Dosya alındı ama sunucunun yanıtı okunamadı. Geçmişte görünüyorsa tekrar yüklemeyin.',
+      retryable: false,
+    });
+  });
+
+  it('says the file was not uploaded when the session ended during the upload', () => {
+    expect(uploadErrorMessage(new ApiError(401))).toEqual({
+      message: 'Oturumunuz sona erdi; dosya yüklenmedi. Giriş yapıp yeniden yükleyin.',
+      retryable: true,
+    });
+  });
 });

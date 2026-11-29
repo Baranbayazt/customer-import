@@ -19,6 +19,8 @@ public static class ImportFailureReasons
     public const string NoRowsImported = "Dosyadaki satırların hiçbiri aktarılamadı.";
     public const string FileUnreadable = "Yüklenen dosya okunamadı.";
     public const string Unexpected = "İşlem beklenmeyen bir hata nedeniyle yarıda kaldı.";
+    public const string DatabaseUnavailable = "Veritabanına art arda ulaşılamadı; işlem son kaydedilen satırda durduruldu.";
+    public const string FileChanged = "Saklanan dosya yüklendiği hâlinden farklı; işlenmedi.";
     public const string OutcomeNotRecorded = "İşlem sonucu ilk denemede kaydedilemedi; sayaçlar son kaydedilen hâlidir.";
 
     public static string MalformedFrom(int rowNumber) =>

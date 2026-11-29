@@ -46,7 +46,9 @@ public static class AuthenticationSetup
     private static async Task RejectInactiveUsersAsync(TokenValidatedContext context)
     {
         var subject = context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Sub);
-        var role = context.Principal?.FindFirstValue(JwtTokenService.RoleClaimType);
+        // Exactly one role: the API never issues more, and a list would let the first entry win silently.
+        var roles = context.Principal?.FindAll(JwtTokenService.RoleClaimType).Select(c => c.Value).ToList() ?? [];
+        var role = roles.Count == 1 ? roles[0] : null;
         var auth = context.HttpContext.RequestServices.GetRequiredService<AuthService>();
         if (!Guid.TryParse(subject, out var userId)
             || !Enum.GetNames<UserRole>().Contains(role, StringComparer.Ordinal)

@@ -89,6 +89,17 @@ public class AuthorizationTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [InlineData(null)]
     public async Task Correctly_signed_token_with_an_unknown_role_is_401(string? role)
     {
+        await AssertUnauthorized(await ClientWithForgedRole(role));
+    }
+
+    [Fact]
+    public async Task Correctly_signed_token_with_two_roles_is_401()
+    {
+        await AssertUnauthorized(await ClientWithForgedRole(new[] { "Operator", "Admin" }));
+    }
+
+    private async Task<HttpResponseMessage> ClientWithForgedRole(object? role)
+    {
         var real = await factory.CreateAuthenticatedClientAsync();
         var subject = new JsonWebToken(real.DefaultRequestHeaders.Authorization!.Parameter).Subject;
         var claims = new Dictionary<string, object> { ["sub"] = subject };
@@ -108,8 +119,7 @@ public class AuthorizationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         });
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-        await AssertUnauthorized(await client.GetAsync("/api/v1/imports"));
+        return await client.GetAsync("/api/v1/imports");
     }
 
     [Fact]

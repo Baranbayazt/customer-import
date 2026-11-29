@@ -153,3 +153,60 @@ describe('uploadFile', () => {
   });
 });
 });
+
+describe('uploadFile outcomes', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    session.end();
+  });
+
+  function xhrWith(status: number, body: string) {
+    return class {
+      status = status;
+      responseText = body;
+      upload = {};
+      onload: (() => void) | null = null;
+      onabort: (() => void) | null = null;
+      open() {}
+      setRequestHeader() {}
+      getResponseHeader() {
+        return 'application/problem+json';
+      }
+      abort() {
+        queueMicrotask(() => this.onabort?.());
+      }
+      send() {}
+      fire() {
+        this.onload?.();
+      }
+    };
+  }
+
+  it('ends the session when the upload is answered with 401', async () => {
+    session.start({ token: 't', username: 'user1' });
+    const Xhr = xhrWith(401, '{"status":401}');
+    let instance: InstanceType<typeof Xhr> | undefined;
+    vi.stubGlobal('XMLHttpRequest', class extends Xhr {
+      constructor() {
+        super();
+        instance = this; // eslint-disable-line @typescript-eslint/no-this-alias
+      }
+    });
+
+    const result = uploadFile('/imports', new File(['x'], 'a.csv'), { onProgress: () => {}, signal: new AbortController().signal });
+    instance!.fire();
+
+    await expect(result).rejects.toMatchObject({ status: 401 });
+    expect(session.get()).toBeNull();
+  });
+
+  it('rejects with an AbortError when cancelled', async () => {
+    vi.stubGlobal('XMLHttpRequest', xhrWith(202, '{}'));
+    const controller = new AbortController();
+
+    const result = uploadFile('/imports', new File(['x'], 'a.csv'), { onProgress: () => {}, signal: controller.signal });
+    controller.abort();
+
+    await expect(result).rejects.toMatchObject({ name: 'AbortError' });
+  });
+});

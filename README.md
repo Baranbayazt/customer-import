@@ -136,8 +136,8 @@ sağlayıcılarda yok); her test sınıfı kendi veritabanını oluşturup siler
 push'ta biçim denetimi, derleme, tüm testler ve **satır ≥ %80, dal ≥ %80** coverage eşiğini çalıştırır;
 ayrıca Docker imajlarını derleyip sistemi ayağa kaldırır ve örnek dosyayı API ile nginx üzerinden işletir.
 
-Son ölçüm (`src/**`, migration'lar hariç): satır **%96,8**, dal **%93,7**; 314 unit + 119 entegrasyon
-testi (arayüzde ayrıca 68 Vitest testi). Birim testleri CI'da bir kez de `Europe/Istanbul` saat
+Son ölçüm (`src/**`, migration'lar hariç): satır **%96,3**, dal **%91,6**; 338 unit + 133 entegrasyon
+testi (arayüzde ayrıca 93 Vitest testi). Birim testleri CI'da bir kez de `Europe/Istanbul` saat
 diliminde koşar. Paket art arda defalarca çalıştırıldı, kararsız test görülmedi.
 
 ## Varsayımlar
@@ -168,10 +168,15 @@ diliminde koşar. Paket art arda defalarca çalıştırıldı, kararsız test g�
   da gerçekten çok satırlı bir alan işi o satırda durdurur; önceki satırlar aktarılmış kalır ve neden
   işin ayrıntısında gösterilir. Üçü birbirinden ayırt edilemez; sessizce satır kaybetmek yerine durmak
   seçildi.
-- Kısa bir veritabanı kesintisinde iş kuyruğa döner ve son kaydedilen satırdan devam eder; açılışta
-  veritabanına ulaşılamazsa işleyiciler bağlantı gelene kadar bekler. Uzun bir kesintide (onlarca
-  saniye) iş "İşleniyor"da kalabilir ve bir sonraki açılışta devam eder.
+- Veritabanı kesintisinde iş, kesinti ne kadar sürerse sürsün veritabanı dönünce kuyruğa geri verilir ve
+  son kaydedilen satırdan devam eder. Açılışta veritabanı yoksa API yaklaşık bir dakika bekler. Aynı iş
+  art arda 10 kez geçici hatayla düşerse (hiç geçmeyen bir kilit gibi) kaydedilen satırlarıyla nedeni
+  yazılarak kapatılır.
+- Saklanan dosyanın boyutu yüklemedekinden farklıysa (dosya kesilmiş ya da değiştirilmiş) iş işlenmez.
 - Pasif bir hesabın varlığı `ACCOUNT_DISABLED` yanıtından anlaşılabilir (eczanem'deki davranışla aynı, bilinçli).
+- Mükerrer kontrolü tüm sistem için tektir: bir operatör, yüklediği satırın `DUPLICATE_NATIONAL_ID_EXISTING`
+  almasından o T.C. kimlik numarasının başka bir dosyada kayıtlı olduğunu öğrenebilir. Kural gereği
+  (müşteri tektir); kayıtların kendisi ve sahibi gösterilmez.
 - Yüklenen dosyalar ve hatalı satırların ham içeriği kişisel veri içerir ve süresiz saklanır; saklama
   politikası üretim notu olarak yazıldı.
 

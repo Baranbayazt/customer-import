@@ -9,8 +9,9 @@ public class CrashResumeTests(DatabaseFixture fixture) : IClassFixture<DatabaseF
     public async Task Interrupted_job_resumes_after_its_last_committed_batch_without_losing_or_repeating_rows()
     {
         await using var harness = new ProcessingHarness(fixture.Database, batchSize: 100);
-        var job = await JobSeed.JobAsync(fixture.Database);
-        await harness.WriteFileAsync(job.StoredFileName, new CsvBuilder().ValidRows(450).Raw("bad,row").Build());
+        var seeded = await JobSeed.JobAsync(fixture.Database);
+        await harness.WriteFileAsync(seeded.StoredFileName, new CsvBuilder().ValidRows(450).Raw("bad,row").Build());
+        var job = await harness.LoadAsync(seeded.Id); // with the size of the file just written
 
         using var process = new CancellationTokenSource();
         await Should.ThrowAsync<OperationCanceledException>(() =>

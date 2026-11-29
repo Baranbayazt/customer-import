@@ -1,3 +1,4 @@
+using System.Globalization;
 using CustomerImport.Application.Abstractions;
 using CustomerImport.Application.Contracts;
 using CustomerImport.Application.Logging;
@@ -29,11 +30,13 @@ public sealed class ImportUploadService(
 
     public async Task<ImportAcceptedResponse> UploadAsync(ImportUpload upload, UserContext user, CancellationToken cancellationToken)
     {
-        var fileName = Path.GetFileName(upload.FileName.Replace('\\', '/'));
+        var fileName = CleanFileName(upload.FileName);
         if (!fileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
         {
             throw new ValidationFailedException(ErrorCodes.FileNotCsv, "Yalnız .csv uzantılı dosyalar kabul edilir.");
         }
+
+        fileName = CapLength(fileName);
 
         var inspection = new UploadInspectionStream(upload.Content, _options.MaxFileSizeBytes);
         var tempName = await storage.SaveTempAsync(inspection, cancellationToken);
@@ -77,6 +80,29 @@ public sealed class ImportUploadService(
         }
     }
 
+    public const int MaxFileNameLength = 255;
+
+    // The name is only shown back to people: no path, and no invisible format characters such as a
+    // right-to-left override that would make "x\u202Evsc.exe" display as something else.
+    private static string CleanFileName(string name) =>
+        string.Concat(Path.GetFileName(name.Replace('\\', '/')).Where(c => char.GetUnicodeCategory(c) != UnicodeCategory.Format));
+
+    private static string CapLength(string name)
+    {
+        if (name.Length <= MaxFileNameLength)
+        {
+            return name;
+        }
+
+        var cut = MaxFileNameLength - 4;
+        if (char.IsHighSurrogate(name[cut - 1]))
+        {
+            cut--;
+        }
+
+        return name[..cut] + name[^4..];
+    }
+
     private async Task<char> ValidateAsync(UploadInspectionStream inspection, string tempName, CancellationToken cancellationToken)
     {
         if (!inspection.LooksLikeText)
@@ -94,7 +120,7 @@ public sealed class ImportUploadService(
             throw new ValidationFailedException(ErrorCodes.FileNotCsv, "Satır sonları \\n ya da \\r\\n olmalı.");
         }
 
-        if (inspection.BytesRead == 0)
+        if (!inspection.HasContent)
         {
             throw new ValidationFailedException(ErrorCodes.FileEmpty, "Dosya boş.");
         }

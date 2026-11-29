@@ -11,8 +11,9 @@ public static class PhoneNormalizer
         normalized = string.Empty;
 
         // A country code other than +90 is a foreign number, even if its digits happen to count to 10.
-        var trimmed = value.TrimStart();
-        if (trimmed.StartsWith('+') && !new string(trimmed.Where(char.IsAsciiDigit).ToArray()).StartsWith("90", StringComparison.Ordinal))
+        // The '+' may follow a bracket or a label ("(+65) …", "tel:+65 …").
+        var plus = value.IndexOf('+');
+        if (plus >= 0 && !new string(value[plus..].Where(char.IsAsciiDigit).ToArray()).StartsWith("90", StringComparison.Ordinal))
         {
             return false;
         }

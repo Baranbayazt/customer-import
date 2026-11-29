@@ -29,12 +29,16 @@ public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails
 
         httpContext.Response.StatusCode = status;
         var problem = ProblemFactory.Create(status, code, detail, extensions);
-        return await problemDetails.TryWriteAsync(new ProblemDetailsContext
+        var context = new ProblemDetailsContext { HttpContext = httpContext, ProblemDetails = problem, Exception = exception };
+        if (await problemDetails.TryWriteAsync(context))
         {
-            HttpContext = httpContext,
-            ProblemDetails = problem,
-            Exception = exception,
-        });
+            return true;
+        }
+
+        // The writer declines when Accept does not allow JSON (e.g. text/csv from the export button).
+        // An API error is still JSON; reporting "not handled" would lose the code and log a stack trace.
+        await httpContext.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json", cancellationToken);
+        return true;
     }
 
     private static (int Status, string Code, string Detail, IReadOnlyDictionary<string, object?> Extensions) Map(Exception exception) =>

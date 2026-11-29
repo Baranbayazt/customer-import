@@ -30,7 +30,8 @@ public sealed class ImportsController(ImportUploadService uploads, ImportQuerySe
             Request,
             (content, fileName) => uploads.UploadAsync(new ImportUpload(content, fileName), user, cancellationToken),
             cancellationToken);
-        return AcceptedAtAction(nameof(Get), new { id = accepted.Id }, accepted);
+        // Url.Action gives a path, not an absolute URL built from the client's Host header.
+        return Accepted(Url.Action(nameof(Get), new { id = accepted.Id }), accepted);
     }
 
     /// <summary>Uploads of the caller (all uploads for admins), newest first by default.</summary>
