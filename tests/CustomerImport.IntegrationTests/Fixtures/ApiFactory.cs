@@ -15,9 +15,10 @@ namespace CustomerImport.IntegrationTests.Fixtures;
 /// <summary>The real API host over a dedicated test database, one per test class.</summary>
 public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    public const string User1Password = "user1-test-password";
-    public const string AdminPassword = "admin-test-password";
-    public const string User2Password = "user2-test-password";
+    // Demo passwords equal the user names, so they are shorter than any usual minimum length.
+    public const string User1Password = "user1";
+    public const string AdminPassword = "admin";
+    public const string User2Password = "user2";
     public const string SigningKey = "integration-test-signing-key-0123456789abcdef";
 
     public TestDatabase Database { get; private set; } = null!;
