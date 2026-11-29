@@ -22,7 +22,7 @@ public class UploadAndProcessTests(ApiFactory factory) : IClassFixture<ApiFactor
         watch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(2)); // SC-001
         var accepted = await response.Content.ReadFromJsonAsync<JsonElement>();
         accepted.GetProperty("status").GetString().ShouldBe("Pending");
-        accepted.GetProperty("referenceNo").GetString().ShouldMatch(@"^IMP-\d{8}-\d{6}$");
+        accepted.GetProperty("referenceNo").GetString()!.ShouldMatch(@"^IMP-\d{8}-\d{6}$");
         accepted.GetProperty("totalRows").GetInt32().ShouldBe(10_000);
         response.Headers.Location!.ToString().ShouldEndWith($"/api/v1/imports/{accepted.GetProperty("id").GetGuid()}");
 

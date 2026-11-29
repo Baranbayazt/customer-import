@@ -11,7 +11,13 @@ public sealed class LocalFileStorageTests : IDisposable
     public LocalFileStorageTests() =>
         _sut = new LocalFileStorage(Options.Create(new FileStorageOptions { RootPath = _root }));
 
-    public void Dispose() => Directory.Delete(_root, recursive: true);
+    public void Dispose()
+    {
+        if (Directory.Exists(_root))
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+    }
 
     [Fact]
     public async Task Saves_to_a_temp_name_then_promotes_and_reads_back()

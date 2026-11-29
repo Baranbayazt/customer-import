@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using CustomerImport.IntegrationTests.Fixtures;
@@ -17,16 +16,18 @@ public class SmallLimitApiFactory : ApiFactory
 
 public class UploadRejectionTests(SmallLimitApiFactory factory) : IClassFixture<SmallLimitApiFactory>
 {
-    private async Task AssertRejected(HttpResponseMessage response, HttpStatusCode status, string code)
+    private async Task<JsonElement> AssertRejected(HttpResponseMessage response, HttpStatusCode status, string code)
     {
         response.StatusCode.ShouldBe(status);
         response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
-        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().ShouldBe(code);
+        var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        body.GetProperty("code").GetString().ShouldBe(code);
         (await factory.Database.ScalarAsync<long>("SELECT count(*) FROM import_jobs")).ShouldBe(0);
         var leftovers = Directory.Exists(factory.StoragePath)
             ? Directory.GetFiles(factory.StoragePath, "*", SearchOption.AllDirectories)
             : [];
         leftovers.ShouldBeEmpty();
+        return body;
     }
 
     [Fact]
@@ -64,9 +65,8 @@ public class UploadRejectionTests(SmallLimitApiFactory factory) : IClassFixture<
 
         var response = await ApiFactory.UploadAsync(client, "Customer ID,First Name,Last Name,Email,Phone,Created Date\nC1,A,B,e,p,c\n");
 
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var body = await AssertRejected(response, HttpStatusCode.BadRequest, "HEADER_INVALID");
         body.GetProperty("missingColumns").EnumerateArray().Select(e => e.GetString()).ShouldBe(["National ID", "Birth Date"]);
-        await AssertRejected(response, HttpStatusCode.BadRequest, "HEADER_INVALID");
     }
 
     [Fact]

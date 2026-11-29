@@ -21,7 +21,7 @@ public class ImportProcessingServiceTests
     private readonly ICustomerBulkWriter _writer = Substitute.For<ICustomerBulkWriter>();
     private readonly IImportJobQueue _queue = Substitute.For<IImportJobQueue>();
     private readonly List<ImportBatch> _batches = [];
-    private ImportProcessingService _sut;
+    private readonly ImportProcessingService _sut;
 
     public ImportProcessingServiceTests()
     {
