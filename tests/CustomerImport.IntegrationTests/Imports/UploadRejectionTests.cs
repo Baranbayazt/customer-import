@@ -59,6 +59,15 @@ public class UploadRejectionTests(SmallLimitApiFactory factory) : IClassFixture<
     }
 
     [Fact]
+    public async Task Data_line_with_broken_quoting_in_place_of_the_header_is_400_not_500()
+    {
+        var client = await factory.CreateAuthenticatedClientAsync();
+        const string firstLine = "C1,\"Ayşe,Yılmaz,10000000146,ayse@ornek.com,05321234567,1990-04-12,2024-01-15";
+
+        await AssertRejected(await ApiFactory.UploadAsync(client, firstLine + "\nC2,A,B,1,e,p,b,c\n"), HttpStatusCode.BadRequest, "HEADER_INVALID");
+    }
+
+    [Fact]
     public async Task Missing_columns_are_listed()
     {
         var client = await factory.CreateAuthenticatedClientAsync();

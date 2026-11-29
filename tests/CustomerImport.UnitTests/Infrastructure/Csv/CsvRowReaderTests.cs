@@ -108,6 +108,42 @@ public class CsvRowReaderTests
     }
 
     [Fact]
+    public async Task Unclosed_quote_closed_by_a_later_stray_quote_stops_instead_of_swallowing_the_rows_between()
+    {
+        var content = $"{Header}\nC1,A,B,1,e,p,b,c\nC2,\"Kaya,B,1,e,p,b,c\nC3,A,B,1,e,p,b,c\nC4,A,B,1,e,p,b,c\nC5,Ka\"ya,B,1,e,p,b,c\nC6,A,B,1,e,p,b,c\n";
+        var rows = new List<CsvRow>();
+
+        var ex = await Should.ThrowAsync<MalformedFileException>(async () =>
+        {
+            await foreach (var row in _sut.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(content)), ',', CancellationToken.None))
+            {
+                rows.Add(row);
+            }
+        });
+
+        ex.RowNumber.ShouldBe(3);
+        rows.Select(r => r.RowNumber).ShouldBe([2]);
+    }
+
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\n\n\n")]
+    [InlineData("\r\n")]
+    public async Task Unclosed_quote_on_the_last_line_reports_that_line_whatever_line_breaks_follow(string trailing)
+    {
+        var content = $"{Header}\nC1,A,B,1,e,p,b,c\nC2,\"A,B,1,e,p,b,c{trailing}";
+
+        var ex = await Should.ThrowAsync<MalformedFileException>(async () =>
+        {
+            await foreach (var _ in _sut.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(content)), ',', CancellationToken.None))
+            {
+            }
+        });
+
+        ex.RowNumber.ShouldBe(3);
+    }
+
+    [Fact]
     public async Task Long_unquoted_field_is_an_ordinary_row_and_reading_continues()
     {
         var rows = await Read($"{Header}\nC1,{new string('a', 5_000)},B,1,e,p,b,c\nC2,A,B,1,e,p,b,c\n");

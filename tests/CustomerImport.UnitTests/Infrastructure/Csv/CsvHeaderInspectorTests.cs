@@ -78,4 +78,16 @@ public class CsvHeaderInspectorTests
     {
         (await Inspect("")).MissingColumns.Count.ShouldBe(8);
     }
+
+    [Theory]
+    [InlineData("Customer ID,First \"Name,Last Name,National ID,Email,Phone,Birth Date,Created Date\nx")]
+    [InlineData("Customer ID,First Name,Last Name,National ID,Email,Phone,Birth Date,Created Date\"\nx")]
+    [InlineData("\"Customer ID\"x,First Name,Last Name,National ID,Email,Phone,Birth Date,Created Date\nx")]
+    [InlineData("\"Customer ID,First Name\nLast Name\",National ID,Email,Phone,Birth Date,Created Date\nx")]
+    public async Task Broken_quoting_in_the_header_is_a_header_problem_not_an_exception(string content)
+    {
+        var result = await Inspect(content);
+
+        result.MissingColumns.ShouldNotBeEmpty();
+    }
 }
