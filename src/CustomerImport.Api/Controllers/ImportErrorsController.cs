@@ -47,6 +47,12 @@ public sealed class ImportErrorsController(ImportErrorReportService reports, IEr
         {
             await reportWriter.WriteAsync(Response.Body, export.Rows, cancellationToken);
         }
+        catch (Exception) when (!Response.HasStarted)
+        {
+            // Nothing was sent: the global handler writes a problem response, which is not an attachment.
+            Response.Headers.ContentDisposition = default;
+            throw;
+        }
         catch (Exception exception) when (Response.HasStarted && !cancellationToken.IsCancellationRequested)
         {
             // Status and part of the file are already sent; aborting makes the client see a failed
