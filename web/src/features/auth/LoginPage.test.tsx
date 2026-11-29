@@ -47,4 +47,18 @@ describe('LoginPage', () => {
 
     await vi.waitFor(() => expect(session.get()).toEqual({ token: 'jwt-1', username: 'operator' }));
   });
+
+  it('lists the demo accounts with their default passwords and fills the form when one is picked', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<LoginPage />);
+
+    const note = screen.getByRole('region', { name: 'Deneme hesapları' });
+    expect(note).toHaveTextContent('operator2-change-me');
+    expect(note).toHaveTextContent('giriş yapamaz');
+
+    await user.click(screen.getByRole('button', { name: /operator2/ }));
+
+    expect(screen.getByLabelText('Kullanıcı adı')).toHaveValue('operator2');
+    expect(screen.getByLabelText('Parola')).toHaveValue('operator2-change-me');
+  });
 });
