@@ -71,6 +71,15 @@ public class CustomerRowValidatorTests
         result.ErrorCodes.ShouldBe([ImportErrorCodes.CustomerIdTooLong, ImportErrorCodes.FirstNameTooLong]);
     }
 
+    [Fact]
+    public void Length_counts_characters_as_the_database_does_not_utf16_units()
+    {
+        var emoji = string.Concat(Enumerable.Repeat("😀", 100));
+
+        _sut.Validate(Valid() with { FirstName = emoji }).ErrorCodes.ShouldBeEmpty();
+        _sut.Validate(Valid() with { FirstName = emoji + "😀" }).ErrorCodes.ShouldBe([ImportErrorCodes.FirstNameTooLong]);
+    }
+
     [Theory]
     [InlineData("1899-12-31", ImportErrorCodes.BirthDateOutOfRange)]
     [InlineData("2026-11-30", ImportErrorCodes.BirthDateOutOfRange)]
