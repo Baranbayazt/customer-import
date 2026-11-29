@@ -75,11 +75,28 @@ public sealed class ImportWorker(
             {
                 break;
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {
                 ImportLog.WorkerLoopFailed(logger, exception);
-                await signal.WaitAsync(_options.PollInterval, stoppingToken);
+                await WaitAfterFailureAsync(stoppingToken);
             }
+            catch (Exception)
+            {
+                // Shutdown: a failure caused by the stop itself; the job stays Processing and is resumed.
+                break;
+            }
+        }
+    }
+
+    private async Task WaitAfterFailureAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            await signal.WaitAsync(_options.PollInterval, stoppingToken);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // Stopping while waiting is a normal end of the loop, not a crash.
         }
     }
 

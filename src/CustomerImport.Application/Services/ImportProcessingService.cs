@@ -52,7 +52,7 @@ public sealed class ImportProcessingService(
             await FinishAsync(job, totals, ImportOutcome.Decide(job.TotalRows, totals.Success), null, ImportFailureReasons.MalformedFrom(exception.RowNumber));
             return;
         }
-        catch (IOException)
+        catch (IOException) when (!cancellationToken.IsCancellationRequested)
         {
             ImportLog.FileUnreadable(logger, job.ReferenceNo);
             await FinishAsync(job, totals, ImportOutcome.Decide(job.TotalRows, totals.Success), null, ImportFailureReasons.FileUnreadable);
@@ -64,7 +64,7 @@ public sealed class ImportProcessingService(
             // checkpoint, so the worker puts the job back in the queue instead of recording an outcome.
             throw;
         }
-        catch (Exception exception)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             ImportLog.Failed(logger, exception, job.ReferenceNo);
             await FinishAsync(job, totals, ImportOutcome.Decide(job.TotalRows, totals.Success), null, ImportFailureReasons.Unexpected);
