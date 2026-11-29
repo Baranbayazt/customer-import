@@ -36,3 +36,37 @@ jobs:
       - run: reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:coverage -reporttypes:"Cobertura;TextSummary"
       - run: cat coverage/Summary.txt
       - run: python3 scripts/check_coverage.py coverage/Cobertura.xml 80 80
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose build
+      - run: docker compose up -d
+      - name: smoke test through the api
+        run: set -a && . ./.env && set +a && scripts/smoke.sh http://localhost:8080
+      - name: smoke test through nginx (web container)
+        run: |
+          set -a && . ./.env && set +a
+          curl -fsS http://localhost:3000/ | grep -q '<div id="root">'
+          scripts/smoke.sh http://localhost:3000
+      - name: restart keeps working (migrations already applied, users already seeded)
+        run: docker compose restart api && set -a && . ./.env && set +a && scripts/smoke.sh http://localhost:8080
+      - if: always()
+        run: docker compose logs api | tail -n 100
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm test -- --run
+      - run: npm run build
