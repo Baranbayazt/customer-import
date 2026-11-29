@@ -28,7 +28,10 @@ for _ in $(seq 1 120); do
 done
 
 jq '{status, totalRows, successRows, invalidRows, duplicateRows, progressPercent}' <<<"$JOB"
-[[ "$STATUS" == "Completed" || "$STATUS" == "PartiallyCompleted" ]]
+# Any final status is fine (uploading the sample twice makes every row a duplicate, so the second
+# run ends Failed); what must hold is that every row was accounted for.
+[[ "$STATUS" == "Completed" || "$STATUS" == "PartiallyCompleted" || "$STATUS" == "Failed" ]]
+jq -e '.successRows + .invalidRows + .duplicateRows == .totalRows' <<<"$JOB" >/dev/null
 curl -fsS "$BASE/api/v1/imports/$ID/summary" -H "Authorization: Bearer $TOKEN" | jq -c '.errorBreakdown[:3]'
 curl -fsS "$BASE/api/v1/imports/$ID/errors/export" -H "Authorization: Bearer $TOKEN" -o /dev/null -w 'export: %{http_code} %{size_download} bytes\n'
 echo "smoke test passed"

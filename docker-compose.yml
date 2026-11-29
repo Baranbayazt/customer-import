@@ -18,7 +18,7 @@ services:
   api:
     build: .
     environment:
-      ConnectionStrings__Default: Host=db;Port=5432;Database=customer_import;Username=postgres;Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Default: Host=db;Port=5432;Database=customer_import;Username=postgres;Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env}
       Seed__OperatorPassword: ${SEED_OPERATOR_PASSWORD:?set SEED_OPERATOR_PASSWORD in .env}
       Seed__AdminPassword: ${SEED_ADMIN_PASSWORD:?set SEED_ADMIN_PASSWORD in .env}
