@@ -18,6 +18,9 @@ public sealed class ImportNotFinishedException()
 public sealed class FileTooLargeException(long maxMegabytes)
     : DomainException(ErrorCodes.FileTooLarge, $"Dosya boyutu sınırı aşıldı (en fazla {maxMegabytes} MB).");
 
+public sealed class UnsupportedMediaTypeException()
+    : DomainException(ErrorCodes.UnsupportedMediaType, "İstek multipart/form-data olarak gönderilmeli.");
+
 public sealed class ValidationFailedException(
     string code,
     string message,

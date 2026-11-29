@@ -43,6 +43,7 @@ public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails
             AuthenticationFailedException e => (StatusCodes.Status401Unauthorized, e.Code, e.Message, e.Extensions),
             NotFoundException e => (StatusCodes.Status404NotFound, e.Code, e.Message, e.Extensions),
             ImportNotFinishedException e => (StatusCodes.Status409Conflict, e.Code, e.Message, e.Extensions),
+            UnsupportedMediaTypeException e => (StatusCodes.Status415UnsupportedMediaType, e.Code, e.Message, e.Extensions),
             FileTooLargeException e => (StatusCodes.Status413PayloadTooLarge, e.Code, e.Message, e.Extensions),
             DomainException e => (StatusCodes.Status400BadRequest, e.Code, e.Message, e.Extensions),
             BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } =>

@@ -1,0 +1,22 @@
+using CustomerImport.Domain.Validation;
+
+namespace CustomerImport.Application.Imports;
+
+public sealed record ValidCustomerRow(int RowNumber, string RawLine, ValidCustomer Customer);
+
+public sealed record InvalidCustomerRow(int RowNumber, string RawLine, IReadOnlyList<string> ErrorCodes, string ErrorMessage);
+
+/// <param name="LastRowNumber">Checkpoint: after commit, rows up to this line never need to be read again.</param>
+public sealed record ImportBatch(Guid JobId, IReadOnlyList<ValidCustomerRow> ValidRows, IReadOnlyList<InvalidCustomerRow> InvalidRows, int LastRowNumber);
+
+public sealed record BatchResult(int Inserted, int Invalid, int Duplicate)
+{
+    public int Processed => Inserted + Invalid + Duplicate;
+}
+
+public static class ImportFailureReasons
+{
+    public const string NoRowsImported = "Dosyadaki satırların hiçbiri aktarılamadı.";
+    public const string FileUnreadable = "Yüklenen dosya okunamadı.";
+    public const string Unexpected = "İşlem beklenmeyen bir hata nedeniyle yarıda kaldı.";
+}

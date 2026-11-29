@@ -1,0 +1,25 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace CustomerImport.Application.Options;
+
+public sealed class ImportOptions
+{
+    public const string SectionName = "Import";
+
+    /// <summary>Rows per transaction; also the most rows held in memory at once (research K-08).</summary>
+    [Range(100, 100_000)]
+    public int BatchSize { get; init; } = 5_000;
+
+    /// <summary>Files processed at the same time.</summary>
+    [Range(1, 16)]
+    public int WorkerCount { get; init; } = 3;
+
+    [Range(1, long.MaxValue)]
+    public long MaxFileSizeBytes { get; init; } = 300L * 1024 * 1024;
+
+    [Range(1, int.MaxValue)]
+    public int MaxRows { get; init; } = 1_000_000;
+
+    /// <summary>Fallback polling when no upload signal arrives (e.g. jobs left by a restart).</summary>
+    public TimeSpan PollInterval { get; init; } = TimeSpan.FromSeconds(5);
+}
