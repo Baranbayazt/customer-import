@@ -11,7 +11,7 @@ namespace CustomerImport.IntegrationTests.Imports;
 /// <summary>The second batch write fails once with a connection error, as a short database restart would.</summary>
 public sealed class TransientOutageApiFactory : ApiFactory
 {
-    protected override IDictionary<string, string?> ExtraSettings => new Dictionary<string, string?> { ["Import:BatchSize"] = "2" };
+    protected override IDictionary<string, string?> ExtraSettings => new Dictionary<string, string?> { ["Import:BatchSize"] = "100" };
 
     protected override void ConfigureServices(IServiceCollection services) =>
         services.AddSingleton<ICustomerBulkWriter>(sp => new FailSecondBatchOnce(ActivatorUtilities.CreateInstance<NpgsqlCustomerBulkWriter>(sp)));
@@ -34,12 +34,12 @@ public class TransientOutageTests(TransientOutageApiFactory factory) : IClassFix
     {
         var client = await factory.CreateAuthenticatedClientAsync();
 
-        var job = await factory.UploadAndWaitAsync(client, new CsvBuilder().ValidRows(6).Build());
+        var job = await factory.UploadAndWaitAsync(client, new CsvBuilder().ValidRows(250).Build());
 
         job.GetProperty("status").GetString().ShouldBe("Completed");
-        job.GetProperty("successRows").GetInt32().ShouldBe(6);
-        job.GetProperty("processedRows").GetInt32().ShouldBe(6);
+        job.GetProperty("successRows").GetInt32().ShouldBe(250);
+        job.GetProperty("processedRows").GetInt32().ShouldBe(250);
         job.GetProperty("failureReason").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
-        (await factory.Database.ScalarAsync<long>("SELECT count(*) FROM customers")).ShouldBe(6);
+        (await factory.Database.ScalarAsync<long>("SELECT count(*) FROM customers")).ShouldBe(250);
     }
 }

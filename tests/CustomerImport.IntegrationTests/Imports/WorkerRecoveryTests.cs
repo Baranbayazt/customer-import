@@ -21,8 +21,6 @@ public sealed class FlakyCompletionApiFactory : ApiFactory
 
         public Task ReleaseAsync(Guid jobId, CancellationToken cancellationToken) => inner.ReleaseAsync(jobId, cancellationToken);
 
-    public Task ReleaseAsync(Guid jobId, CancellationToken cancellationToken) => inner.ReleaseAsync(jobId, cancellationToken);
-
         public Task CompleteAsync(Guid jobId, ImportStatus status, int? actualTotalRows, string? failureReason, CancellationToken cancellationToken) =>
             Interlocked.Increment(ref _completions) <= 2
                 ? throw new InvalidOperationException("database unavailable")
