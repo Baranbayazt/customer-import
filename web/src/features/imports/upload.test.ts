@@ -63,4 +63,11 @@ describe('uploadErrorMessage for a header problem without missing columns', () =
       retryable: false,
     });
   });
+
+  it('says the file was not uploaded when the session ended during the upload', () => {
+    expect(uploadErrorMessage(new ApiError(401))).toEqual({
+      message: 'Oturumunuz sona erdi; dosya yüklenmedi. Giriş yapıp yeniden yükleyin.',
+      retryable: true,
+    });
+  });
 });
