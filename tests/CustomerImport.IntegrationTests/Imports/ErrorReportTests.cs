@@ -70,7 +70,9 @@ public class ErrorReportTests(ApiFactory factory) : IClassFixture<ApiFactory>, I
     [InlineData("Duplicate")]
     public async Task Error_type_filter_returns_only_that_type(string type)
     {
-        var page = await _client.GetFromJsonAsync<JsonElement>($"/api/v1/imports/{_jobId}/errors?errorType={type}&limit=500");
+        var response = await _client.GetAsync($"/api/v1/imports/{_jobId}/errors?errorType={type}&limit=500");
+        response.Headers.CacheControl!.NoStore.ShouldBeTrue(); // rows carry personal data
+        var page = await response.Content.ReadFromJsonAsync<JsonElement>();
 
         var items = page.GetProperty("items").EnumerateArray().ToList();
         items.ShouldNotBeEmpty();
@@ -101,6 +103,7 @@ public class ErrorReportTests(ApiFactory factory) : IClassFixture<ApiFactory>, I
         var response = await _client.GetAsync($"/api/v1/imports/{_jobId}/errors/export");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Headers.CacheControl!.NoStore.ShouldBeTrue();
         response.Content.Headers.ContentType!.ToString().ShouldBe("text/csv; charset=utf-8");
         response.Content.Headers.ContentDisposition!.DispositionType.ShouldBe("attachment");
         response.Content.Headers.ContentDisposition.FileName!.Trim('"').ShouldMatch(@"^IMP-\d{8}-\d{6}-hatalar\.csv$");

@@ -93,6 +93,30 @@ public class CsvRowReaderTests
     }
 
     [Fact]
+    public async Task Unclosed_quote_near_the_end_of_the_file_is_not_silently_merged_with_later_rows()
+    {
+        var content = $"{Header}\nC1,A,B,1,e,p,b,c\nC2,\"A,B,1,e,p,b,c\nC3,A,B,1,e,p,b,c\nC4,A,B,1,e,p,b,c\n";
+
+        var ex = await Should.ThrowAsync<MalformedFileException>(async () =>
+        {
+            await foreach (var _ in _sut.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(content)), ',', CancellationToken.None))
+            {
+            }
+        });
+
+        ex.RowNumber.ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task Long_unquoted_field_is_an_ordinary_row_and_reading_continues()
+    {
+        var rows = await Read($"{Header}\nC1,{new string('a', 5_000)},B,1,e,p,b,c\nC2,A,B,1,e,p,b,c\n");
+
+        rows.Select(r => r.RowNumber).ShouldBe([2, 3]);
+        rows[0].Fields!.FirstName.Length.ShouldBe(5_000);
+    }
+
+    [Fact]
     public async Task Extra_columns_are_ignored()
     {
         var rows = await Read($"{Header},Note\nC1,A,B,1,e,p,b,c,extra\n");

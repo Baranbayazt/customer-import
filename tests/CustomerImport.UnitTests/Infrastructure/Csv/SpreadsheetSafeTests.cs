@@ -18,6 +18,17 @@ public class SpreadsheetSafeTests
     }
 
     [Theory]
+    [InlineData("C-1;Ali;=HYPERLINK(\"x\")", "C-1;Ali;'=HYPERLINK(\"x\")")]
+    [InlineData("C-1,Ali,+90 532", "C-1,Ali,'+90 532")]
+    [InlineData("C-1\t@SUM(A1)", "C-1\t'@SUM(A1)")]
+    [InlineData("=a;-b", "'=a;'-b")]
+    [InlineData("C-0001,Ali-Veli,a@b.com", "C-0001,Ali-Veli,a@b.com")]
+    public void Every_field_inside_a_raw_line_is_neutralised(string rawLine, string expected)
+    {
+        SpreadsheetSafe.EscapeEmbedded(rawLine).ShouldBe(expected);
+    }
+
+    [Theory]
     [InlineData("Ayşe")]
     [InlineData("C-0001,x")]
     [InlineData("")]

@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CustomerImport.IntegrationTests.Imports;
 
-/// <summary>Fails the first attempt to record a job's outcome, as a database blip would.</summary>
+/// <summary>Fails the first two attempts to record a job's outcome, as a short database outage would.</summary>
 public sealed class FlakyCompletionApiFactory : ApiFactory
 {
     protected override void ConfigureServices(IServiceCollection services) =>
@@ -20,7 +20,7 @@ public sealed class FlakyCompletionApiFactory : ApiFactory
         public Task<int> ResetInterruptedAsync(CancellationToken cancellationToken) => inner.ResetInterruptedAsync(cancellationToken);
 
         public Task CompleteAsync(Guid jobId, ImportStatus status, int? actualTotalRows, string? failureReason, CancellationToken cancellationToken) =>
-            Interlocked.Increment(ref _completions) == 1
+            Interlocked.Increment(ref _completions) <= 2
                 ? throw new InvalidOperationException("database unavailable")
                 : inner.CompleteAsync(jobId, status, actualTotalRows, failureReason, cancellationToken);
     }

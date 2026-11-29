@@ -66,6 +66,9 @@ public class ImportQueryServiceTests
     [InlineData(1, 20, "Done", "-createdAt")]
     [InlineData(1, 20, "1", "-createdAt")]
     [InlineData(1, 20, null, "fileName")]
+    [InlineData(1, 20, "Processing,Completed", "-createdAt")]
+    [InlineData(1, 20, " Completed ", "-createdAt")]
+    [InlineData(30_000_000, 100, null, "-createdAt")]
     public async Task Invalid_list_parameters_are_rejected(int page, int pageSize, string? status, string sort)
     {
         var ex = await Should.ThrowAsync<ValidationFailedException>(() =>

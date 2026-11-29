@@ -76,6 +76,7 @@ public class ImportErrorReportServiceTests
     [InlineData(0, 0, null)]
     [InlineData(0, 501, null)]
     [InlineData(0, 100, "Other")]
+    [InlineData(0, 100, "Validation,Duplicate")]
     public async Task Invalid_parameters_are_rejected(int afterRow, int limit, string? errorType)
     {
         var ex = await Should.ThrowAsync<ValidationFailedException>(() =>
