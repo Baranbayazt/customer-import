@@ -34,11 +34,12 @@ await using (var scope = app.Services.CreateAsyncScope())
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseSerilogRequestLogging();
+// Swagger UI is middleware, not an endpoint; after UseAuthorization the fallback policy would apply to it.
+app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Customer Import API v1"));
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapOpenApi().AllowAnonymous();
-app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Customer Import API v1"));
 app.MapControllers();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains(CustomerImport.Infrastructure.DependencyInjection.ReadinessTag) }).AllowAnonymous();
