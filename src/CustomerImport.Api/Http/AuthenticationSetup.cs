@@ -60,6 +60,8 @@ public static class AuthenticationSetup
     {
         context.HandleResponse();
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        // HandleResponse skips the default challenge, which is what normally names the scheme (RFC 6750).
+        context.Response.Headers.WWWAuthenticate = "Bearer";
         var problem = ProblemFactory.Create(
             StatusCodes.Status401Unauthorized, ErrorCodes.Unauthorized, "Geçerli bir erişim jetonu gerekiyor.");
         await context.HttpContext.RequestServices.GetRequiredService<IProblemDetailsService>()
