@@ -52,6 +52,16 @@ public sealed class LocalFileStorageTests : IDisposable
         Should.Throw<FileNotFoundException>(() => _sut.OpenRead(temp));
     }
 
+    [Fact]
+    public async Task Root_path_with_a_trailing_separator_works()
+    {
+        var storage = new LocalFileStorage(Options.Create(new FileStorageOptions { RootPath = _root + Path.DirectorySeparatorChar }));
+
+        var temp = await storage.SaveTempAsync(new MemoryStream([1]), CancellationToken.None);
+
+        storage.OpenRead(temp).Dispose();
+    }
+
     [Theory]
     [InlineData("../escape.csv")]
     [InlineData("/etc/passwd")]

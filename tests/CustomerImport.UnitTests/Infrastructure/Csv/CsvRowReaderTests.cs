@@ -72,6 +72,26 @@ public class CsvRowReaderTests
         rows[0].RawLine.ShouldBe("C1,A,B");
     }
 
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("")]
+    public async Task Unclosed_quote_stops_reading_with_its_start_line_instead_of_swallowing_the_file(string trailing)
+    {
+        var content = $"{Header}\nC1,A,B,1,e,p,b,c\nC2,\"A,B,1,e,p,b,c\n{string.Join('\n', Enumerable.Repeat("C3,A,B,1,e,p,b,c", 2_000))}{trailing}";
+        var rows = new List<CsvRow>();
+
+        var ex = await Should.ThrowAsync<MalformedFileException>(async () =>
+        {
+            await foreach (var row in _sut.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(content)), ',', CancellationToken.None))
+            {
+                rows.Add(row);
+            }
+        });
+
+        ex.RowNumber.ShouldBe(3);
+        rows.Select(r => r.RowNumber).ShouldBe([2]);
+    }
+
     [Fact]
     public async Task Extra_columns_are_ignored()
     {

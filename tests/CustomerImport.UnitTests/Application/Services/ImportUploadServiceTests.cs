@@ -120,6 +120,28 @@ public class ImportUploadServiceTests
         await ShouldReject(Upload(Header + "a\nb\nc\nd\n"), ErrorCodes.TooManyRows);
     }
 
+    [Theory]
+    [InlineData("a\rb\n")]
+    public async Task Bare_carriage_returns_are_rejected(string body)
+    {
+        await ShouldReject(Upload(Header + body), ErrorCodes.FileNotCsv);
+    }
+
+    [Fact]
+    public async Task Overlong_lines_are_rejected_before_the_header_is_read()
+    {
+        await ShouldReject(Upload(new string('x', 70_000) + "\n"), ErrorCodes.FileNotCsv);
+        await _inspector.DidNotReceive().InspectAsync(Arg.Any<Stream>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Cleanup_failure_does_not_hide_the_original_error()
+    {
+        _storage.DeleteAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).ThrowsAsync(new IOException("disk"));
+
+        await ShouldReject(Upload(""), ErrorCodes.FileEmpty);
+    }
+
     [Fact]
     public async Task Stored_file_is_removed_when_the_job_cannot_be_saved()
     {

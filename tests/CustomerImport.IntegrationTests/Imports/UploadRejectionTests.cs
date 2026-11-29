@@ -96,6 +96,26 @@ public class UploadRejectionTests(SmallLimitApiFactory factory) : IClassFixture<
     }
 
     [Fact]
+    public async Task Multipart_without_boundary_is_415()
+    {
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var content = new StringContent("--x\r\n", Encoding.UTF8);
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("multipart/form-data");
+
+        await AssertRejected(await client.PostAsync("/api/v1/imports", content), HttpStatusCode.UnsupportedMediaType, "UNSUPPORTED_MEDIA_TYPE");
+    }
+
+    [Fact]
+    public async Task Truncated_multipart_body_is_400_not_500()
+    {
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var content = new StringContent("--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.csv\"\r\n\r\nCustomer ID,", Encoding.UTF8);
+        content.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse("multipart/form-data; boundary=b");
+
+        await AssertRejected(await client.PostAsync("/api/v1/imports", content), HttpStatusCode.BadRequest, "INVALID_REQUEST");
+    }
+
+    [Fact]
     public async Task Non_multipart_body_is_415()
     {
         var client = await factory.CreateAuthenticatedClientAsync();

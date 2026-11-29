@@ -137,6 +137,25 @@ public class ImportProcessingServiceTests
     }
 
     [Fact]
+    public async Task Unclosed_quote_ends_the_job_with_the_line_number_in_the_reason()
+    {
+        _reader.ReadAsync(Arg.Any<Stream>(), ',', Arg.Any<CancellationToken>()).Returns(_ => Failing());
+
+        await Create(batchSize: 10).ProcessAsync(Job(5), CancellationToken.None);
+
+        _batches.ShouldHaveSingleItem().ValidRows.Count.ShouldBe(1);
+        await _queue.Received(1).CompleteAsync(Arg.Any<Guid>(), ImportStatus.PartiallyCompleted, null,
+            Arg.Is<string>(r => r.Contains("3. satır", StringComparison.Ordinal)), Arg.Any<CancellationToken>());
+
+        static async IAsyncEnumerable<CsvRow> Failing()
+        {
+            yield return ValidRow(2);
+            await Task.Yield();
+            throw new MalformedFileException(3);
+        }
+    }
+
+    [Fact]
     public async Task Unexpected_failure_keeps_committed_work_and_records_a_reason()
     {
         Rows(ValidRow(2), ValidRow(3), ValidRow(4));

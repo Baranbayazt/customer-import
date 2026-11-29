@@ -38,13 +38,55 @@ public class UploadInspectionStreamTests
     }
 
     [Fact]
-    public async Task Detects_invalid_utf8_even_across_buffer_boundaries()
+    public async Task Detects_invalid_utf8()
     {
         var valid = await Drain(Encoding.UTF8.GetBytes("Ayşe,Öztürk,İğdır\n"));
         var invalid = await Drain([(byte)'a', 0xC3, 0x28, (byte)'\n']);
 
         valid.LooksLikeText.ShouldBeTrue();
         invalid.LooksLikeText.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Truncated_multibyte_character_at_the_end_is_invalid()
+    {
+        (await ReadByteByByte([(byte)'a', 0xC5])).LooksLikeText.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Invalid_sequence_split_between_reads_is_detected()
+    {
+        (await ReadByteByByte([(byte)'a', 0xC3, 0x28, (byte)'\n'])).LooksLikeText.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("h\ra\n")]
+    [InlineData("h\na\r")]
+    public async Task Bare_carriage_return_is_not_an_accepted_line_ending(string content)
+    {
+        (await Drain(Encoding.UTF8.GetBytes(content))).HasBareCarriageReturn.ShouldBeTrue();
+        (await Drain(Encoding.UTF8.GetBytes("h\r\na\r\n"))).HasBareCarriageReturn.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Lines_longer_than_the_limit_are_flagged()
+    {
+        var atLimit = new string('x', UploadInspectionStream.MaxLineBytes) + "\n";
+        var overLimit = new string('x', UploadInspectionStream.MaxLineBytes + 1) + "\n";
+
+        (await Drain(Encoding.UTF8.GetBytes(atLimit))).HasOverlongLine.ShouldBeFalse();
+        (await Drain(Encoding.UTF8.GetBytes(overLimit))).HasOverlongLine.ShouldBeTrue();
+    }
+
+    private static async Task<UploadInspectionStream> ReadByteByByte(byte[] content)
+    {
+        var stream = new UploadInspectionStream(new MemoryStream(content), 100);
+        var buffer = new byte[1];
+        while (await stream.ReadAsync(buffer) > 0)
+        {
+        }
+
+        return stream;
     }
 
     [Fact]
