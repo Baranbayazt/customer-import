@@ -197,4 +197,18 @@ public class ImportProcessingServiceTests
 
         await _queue.DidNotReceiveWithAnyArgs().CompleteAsync(default, default, default, default, default);
     }
+
+    [Fact]
+    public async Task Failure_during_shutdown_leaves_the_job_for_resume_instead_of_ending_it()
+    {
+        Rows(ValidRow(2), ValidRow(3));
+        using var cts = new CancellationTokenSource();
+        _writer.WriteBatchAsync(Arg.Any<ImportBatch>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<BatchResult>(
+            new InvalidOperationException("connection closed by shutdown")));
+        _writer.When(w => w.WriteBatchAsync(Arg.Any<ImportBatch>(), Arg.Any<CancellationToken>())).Do(_ => cts.Cancel());
+
+        await Should.ThrowAsync<InvalidOperationException>(() => _sut.ProcessAsync(Job(2), cts.Token));
+
+        await _queue.DidNotReceiveWithAnyArgs().CompleteAsync(default, default, default, default, default);
+    }
 }

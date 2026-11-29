@@ -20,6 +20,8 @@ public class PhoneNormalizerTests
     [Theory]
     [InlineData("532123456")] // 9 digits
     [InlineData("+44 20 7946 0958")] // not Turkish
+    [InlineData("+65 9123 4567")] // Singapore: 10 digits once the country code is dropped
+    [InlineData("+372 512 3456")] // Estonia
     [InlineData("5551234")]
     [InlineData("0000000000")] // area code cannot start with 0
     [InlineData("abc")]

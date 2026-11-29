@@ -104,4 +104,12 @@ public class CsvHeaderInspectorTests
     {
         (await Inspect("\"Customer ID\",First Name,Last Name,National ID,Email,Phone,Birth Date,Created Date\nx")).HasOpenQuote.ShouldBeFalse();
     }
+
+    [Fact]
+    public async Task Header_written_in_turkish_capitals_matches()
+    {
+        var result = await Inspect("CUSTOMER İD,FİRST NAME,LAST NAME,NATİONAL İD,EMAİL,PHONE,BİRTH DATE,CREATED DATE\nx");
+
+        result.MissingColumns.ShouldBeEmpty();
+    }
 }

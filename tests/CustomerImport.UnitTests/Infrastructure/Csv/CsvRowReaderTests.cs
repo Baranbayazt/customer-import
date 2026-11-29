@@ -216,4 +216,16 @@ public class CsvRowReaderTests
     {
         (await Read(Header + "\n")).ShouldBeEmpty();
     }
+
+    [Fact]
+    public async Task Open_quote_longer_than_the_field_limit_reports_its_own_line_after_blank_lines()
+    {
+        var content = $"{Header}\nC1,A,B,1,e,p,b,c\n\n\nC-X,\"Ayse,B,1,e,p,b,c\n"
+            + string.Join("\n", Enumerable.Repeat("C3,Ali,Veli,10000000146,ali@ornek.com,05321234567,1990-04-12,2024-01-15", 1_000));
+
+        var (rows, error) = await ReadUntilStop(content);
+
+        error.RowNumber.ShouldBe(5);
+        rows.Select(r => r.RowNumber).ShouldBe([2]);
+    }
 }
