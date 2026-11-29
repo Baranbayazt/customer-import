@@ -40,16 +40,19 @@ public sealed class NpgsqlCustomerBulkWriter(NpgsqlDataSource dataSource, TimePr
         FROM STDIN (FORMAT BINARY)
         """;
 
-    // ON CONFLICT DO NOTHING skips rows whose national_id already exists (or appears earlier in the
-    // same statement); RETURNING tells us exactly which rows made it in.
+    // Rows are inserted in national_id order, so every concurrent writer takes the unique-index locks
+    // in the same order and two overlapping files cannot deadlock (ConcurrentFilesTests). DISTINCT ON
+    // keeps the first occurrence in the file for each national_id. ON CONFLICT skips customers that
+    // already exist; RETURNING tells us exactly which rows made it in.
     private const string MergeSql = """
         WITH ins AS (
             INSERT INTO customers (external_customer_id, first_name, last_name, national_id, email, phone, birth_date,
                                    source_import_job_id, source_row_number, created_date, modified_date, is_active)
-            SELECT external_customer_id, first_name, last_name, national_id, email, phone, birth_date,
+            SELECT DISTINCT ON (national_id)
+                   external_customer_id, first_name, last_name, national_id, email, phone, birth_date,
                    @job_id, row_number, created_date, created_date, true
             FROM stg
-            ORDER BY row_number
+            ORDER BY national_id, row_number
             ON CONFLICT (national_id) DO NOTHING
             RETURNING source_row_number)
         UPDATE stg SET inserted = true FROM ins WHERE stg.row_number = ins.source_row_number
