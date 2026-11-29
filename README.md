@@ -168,9 +168,11 @@ diliminde koşar. Paket art arda defalarca çalıştırıldı, kararsız test g�
   da gerçekten çok satırlı bir alan işi o satırda durdurur; önceki satırlar aktarılmış kalır ve neden
   işin ayrıntısında gösterilir. Üçü birbirinden ayırt edilemez; sessizce satır kaybetmek yerine durmak
   seçildi.
-- Kısa bir veritabanı kesintisinde iş kuyruğa döner ve son kaydedilen satırdan devam eder; açılışta
-  veritabanına ulaşılamazsa işleyiciler bağlantı gelene kadar bekler. Uzun bir kesintide (onlarca
-  saniye) iş "İşleniyor"da kalabilir ve bir sonraki açılışta devam eder.
+- Veritabanı kesintisinde iş, kesinti ne kadar sürerse sürsün veritabanı dönünce kuyruğa geri verilir ve
+  son kaydedilen satırdan devam eder. Açılışta veritabanı yoksa API yaklaşık bir dakika bekler. Aynı iş
+  art arda 10 kez geçici hatayla düşerse (hiç geçmeyen bir kilit gibi) kaydedilen satırlarıyla nedeni
+  yazılarak kapatılır.
+- Saklanan dosyanın boyutu yüklemedekinden farklıysa (dosya kesilmiş ya da değiştirilmiş) iş işlenmez.
 - Pasif bir hesabın varlığı `ACCOUNT_DISABLED` yanıtından anlaşılabilir (eczanem'deki davranışla aynı, bilinçli).
 - Mükerrer kontrolü tüm sistem için tektir: bir operatör, yüklediği satırın `DUPLICATE_NATIONAL_ID_EXISTING`
   almasından o T.C. kimlik numarasının başka bir dosyada kayıtlı olduğunu öğrenebilir. Kural gereği
