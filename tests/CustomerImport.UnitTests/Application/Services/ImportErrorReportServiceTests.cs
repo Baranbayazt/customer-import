@@ -99,10 +99,17 @@ public class ImportErrorReportServiceTests
     {
         var rows = AsyncEnumerable.Empty<ImportRowError>();
         _errors.StreamAsync(_job.Id, Arg.Any<CancellationToken>()).Returns(rows);
+        typeof(ImportJob).GetProperty(nameof(ImportJob.Status))!.SetValue(_job, ImportStatus.PartiallyCompleted); // only finished jobs export
 
         var export = await _sut.GetExportAsync(_job.Id, Operator, CancellationToken.None);
 
         export.FileName.ShouldBe("IMP-20261129-000007-hatalar.csv");
         export.Rows.ShouldBeSameAs(rows);
+    }
+
+    [Fact]
+    public async Task Export_of_an_unfinished_job_is_a_conflict()
+    {
+        await Should.ThrowAsync<ImportNotFinishedException>(() => _sut.GetExportAsync(_job.Id, Operator, CancellationToken.None));
     }
 }
