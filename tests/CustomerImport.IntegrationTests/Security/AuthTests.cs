@@ -85,6 +85,40 @@ public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().ShouldBe("INVALID_CREDENTIALS");
     }
 
+    [Theory]
+    [InlineData("text/html")]
+    [InlineData("text/csv")]
+    public async Task Error_keeps_its_code_whatever_the_accept_header(string accept)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/login")
+        {
+            Content = JsonContent.Create(new { username = "nobody", password = "x" }),
+        };
+        request.Headers.Accept.ParseAdd(accept);
+
+        var response = await factory.CreateClient().SendAsync(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().ShouldBe("INVALID_CREDENTIALS");
+    }
+
+    [Fact]
+    public async Task Token_response_is_never_cached()
+    {
+        var response = await factory.CreateClient().PostAsJsonAsync("/api/v1/auth/login", new { username = "user1", password = ApiFactory.User1Password });
+
+        response.Headers.CacheControl!.NoStore.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Oversized_login_body_is_rejected_before_it_is_parsed()
+    {
+        var response = await factory.CreateClient().PostAsJsonAsync("/api/v1/auth/login", new { username = new string('a', 200_000), password = "x" });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
+    }
+
     [Fact]
     public async Task Seeding_is_idempotent_and_stores_verifiable_hashes()
     {

@@ -141,6 +141,19 @@ public class ErrorReportTests(ApiFactory factory) : IClassFixture<ApiFactory>, I
         (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().ShouldBe("IMPORT_NOT_FINISHED");
     }
 
+    [Fact]
+    public async Task Export_of_a_job_still_running_is_409_instead_of_a_partial_file()
+    {
+        var operatorId = await factory.Database.ScalarAsync<Guid>("SELECT id FROM users WHERE username = 'user1'");
+        var running = await JobSeed.JobAsync(factory.Database, CustomerImport.Domain.Imports.ImportStatus.Processing, owner: operatorId);
+
+        var response = await _client.GetAsync($"/api/v1/imports/{running.Id}/errors/export");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        response.Content.Headers.ContentDisposition.ShouldBeNull();
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().ShouldBe("IMPORT_NOT_FINISHED");
+    }
+
     [Theory]
     [InlineData("errors")]
     [InlineData("errors/export")]

@@ -54,4 +54,15 @@ public partial class LogPrivacyTests(CapturingLogApiFactory factory) : IClassFix
         lifecycle.ShouldContain(t => t.Contains("started", StringComparison.Ordinal));
         lifecycle.ShouldContain(t => t.Contains("finished", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public async Task Every_request_gets_one_log_line_with_its_status()
+    {
+        var client = await factory.CreateAuthenticatedClientAsync();
+
+        await client.GetAsync("/api/v1/imports");
+
+        factory.Sink.Events.ShouldContain(e => e.MessageTemplate.Text.Contains("responded", StringComparison.Ordinal)
+            && e.Properties.ContainsKey("StatusCode") && e.Properties["StatusCode"].ToString() == "200");
+    }
 }
