@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using CustomerImport.Domain.Users;
 using CustomerImport.Infrastructure.Security;
 using Microsoft.Extensions.Options;
@@ -31,7 +30,7 @@ public class JwtTokenServiceTests
         var result = await new JsonWebTokenHandler().ValidateTokenAsync(token.Value, JwtTokenService.ValidationParameters(Options));
         result.IsValid.ShouldBeTrue();
         result.ClaimsIdentity.FindFirst(JwtRegisteredClaimNames.Sub)!.Value.ShouldBe(user.Id.ToString());
-        result.ClaimsIdentity.FindFirst(ClaimTypes.Role)!.Value.ShouldBe("Admin");
+        result.ClaimsIdentity.FindFirst(JwtTokenService.RoleClaimType)!.Value.ShouldBe("Admin");
         result.ClaimsIdentity.FindFirst(JwtRegisteredClaimNames.UniqueName)!.Value.ShouldBe("admin");
     }
 
