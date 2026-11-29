@@ -12,6 +12,11 @@ public sealed class ImportJob : BaseEntity
     {
     }
 
+    private ImportJob(DateTimeOffset now)
+        : base(now)
+    {
+    }
+
     public Guid Id { get; private set; }
 
     public string ReferenceNo { get; private set; } = string.Empty;
@@ -62,7 +67,7 @@ public sealed class ImportJob : BaseEntity
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(fileSizeBytes);
         ArgumentOutOfRangeException.ThrowIfNegative(totalRows);
 
-        return new ImportJob
+        return new ImportJob(now)
         {
             Id = Guid.CreateVersion7(now),
             ReferenceNo = referenceNo,
@@ -73,9 +78,6 @@ public sealed class ImportJob : BaseEntity
             Status = ImportStatus.Pending,
             TotalRows = totalRows,
             UploadedBy = uploadedBy,
-            CreatedDate = now,
-            ModifiedDate = now,
-            IsActive = true,
         };
     }
 }

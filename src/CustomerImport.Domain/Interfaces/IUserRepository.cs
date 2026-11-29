@@ -6,5 +6,5 @@ public interface IUserRepository
 {
     Task<User?> FindByUsernameAsync(string username, CancellationToken cancellationToken);
 
-    Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken);
+    Task<bool> IsActiveAsync(Guid id, CancellationToken cancellationToken);
 }

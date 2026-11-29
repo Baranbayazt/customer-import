@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using CustomerImport.Domain.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,7 +10,8 @@ public static class ProblemDetailsSetup
     {
         services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
         {
-            context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+            // Same id Serilog writes as @tr, so a client report can be matched to the log line.
+            context.ProblemDetails.Extensions["traceId"] = Activity.Current?.Id ?? context.HttpContext.TraceIdentifier;
             context.ProblemDetails.Extensions.TryAdd("code", DefaultCode(context.ProblemDetails.Status));
         });
         services.AddExceptionHandler<GlobalExceptionHandler>();

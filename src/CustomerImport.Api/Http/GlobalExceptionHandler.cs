@@ -8,8 +8,18 @@ namespace CustomerImport.Api.Http;
 public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails, ILogger<GlobalExceptionHandler> logger)
     : IExceptionHandler
 {
+    // nginx's convention for "client closed request"; nobody is listening for a body any more.
+    public const int ClientClosedRequest = 499;
+
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
+        if (exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested)
+        {
+            logger.LogInformation("Request aborted by the client");
+            httpContext.Response.StatusCode = ClientClosedRequest;
+            return true;
+        }
+
         var (status, code, detail, extensions) = Map(exception);
 
         if (status == StatusCodes.Status500InternalServerError)
@@ -43,36 +53,4 @@ public sealed class GlobalExceptionHandler(IProblemDetailsService problemDetails
         };
 
     private static readonly IReadOnlyDictionary<string, object?> Empty = new Dictionary<string, object?>();
-}
-
-public static class ProblemFactory
-{
-    private static readonly Dictionary<int, string> Titles = new()
-    {
-        [StatusCodes.Status400BadRequest] = "İstek geçersiz",
-        [StatusCodes.Status401Unauthorized] = "Kimlik doğrulanamadı",
-        [StatusCodes.Status404NotFound] = "Kayıt bulunamadı",
-        [StatusCodes.Status409Conflict] = "İşlem uygun durumda değil",
-        [StatusCodes.Status413PayloadTooLarge] = "Dosya çok büyük",
-        [StatusCodes.Status415UnsupportedMediaType] = "Desteklenmeyen içerik türü",
-        [StatusCodes.Status500InternalServerError] = "Sunucu hatası",
-    };
-
-    public static ProblemDetails Create(int status, string code, string detail, IReadOnlyDictionary<string, object?>? extensions = null)
-    {
-        var problem = new ProblemDetails
-        {
-            Status = status,
-            Title = Titles.GetValueOrDefault(status, "Hata"),
-            Detail = detail,
-            Type = "/errors/" + code.ToLowerInvariant().Replace('_', '-'),
-        };
-        problem.Extensions["code"] = code;
-        foreach (var (key, value) in extensions ?? new Dictionary<string, object?>())
-        {
-            problem.Extensions[key] = value;
-        }
-
-        return problem;
-    }
 }

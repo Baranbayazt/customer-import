@@ -11,16 +11,15 @@ public sealed class UserSeeder(AppDbContext db, IPasswordHasher hasher, IOptions
     public async Task SeedAsync(CancellationToken cancellationToken)
     {
         var seed = options.Value;
-        await AddIfMissingAsync("operator", seed.OperatorPassword, UserRole.Operator, cancellationToken);
-        await AddIfMissingAsync("admin", seed.AdminPassword, UserRole.Admin, cancellationToken);
-        await db.SaveChangesAsync(cancellationToken);
+        await InsertIfMissingAsync(User.Create("operator", hasher.Hash(seed.OperatorPassword), UserRole.Operator, clock.GetUtcNow()), cancellationToken);
+        await InsertIfMissingAsync(User.Create("admin", hasher.Hash(seed.AdminPassword), UserRole.Admin, clock.GetUtcNow()), cancellationToken);
     }
 
-    private async Task AddIfMissingAsync(string username, string password, UserRole role, CancellationToken cancellationToken)
-    {
-        if (!await db.Users.AnyAsync(u => u.Username == username, cancellationToken))
-        {
-            db.Users.Add(User.Create(username, hasher.Hash(password), role, clock.GetUtcNow()));
-        }
-    }
+    // ON CONFLICT instead of check-then-insert: two instances starting together cannot both insert.
+    private Task InsertIfMissingAsync(User user, CancellationToken cancellationToken) =>
+        db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO users (id, username, password_hash, role, created_date, modified_date, is_active)
+            VALUES ({user.Id}, {user.Username}, {user.PasswordHash}, {user.Role.ToString()}, {user.CreatedDate}, {user.ModifiedDate}, {user.IsActive})
+            ON CONFLICT (username) DO NOTHING
+            """, cancellationToken);
 }

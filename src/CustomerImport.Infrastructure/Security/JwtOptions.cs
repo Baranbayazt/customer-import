@@ -24,6 +24,11 @@ public sealed class JwtOptionsValidator : IValidateOptions<JwtOptions>
             return ValidateOptionsResult.Fail("Jwt:SigningKey must be at least 32 characters.");
         }
 
+        if (string.IsNullOrWhiteSpace(options.Issuer) || string.IsNullOrWhiteSpace(options.Audience))
+        {
+            return ValidateOptionsResult.Fail("Jwt:Issuer and Jwt:Audience are required.");
+        }
+
         return options.LifetimeMinutes > 0
             ? ValidateOptionsResult.Success
             : ValidateOptionsResult.Fail("Jwt:LifetimeMinutes must be positive.");
