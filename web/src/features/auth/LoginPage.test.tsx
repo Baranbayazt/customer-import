@@ -11,6 +11,7 @@ describe('LoginPage', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock);
     fetchMock.mockReset();
+    session.end();
   });
   afterEach(() => vi.unstubAllGlobals());
 

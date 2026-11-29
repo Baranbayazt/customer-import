@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
@@ -7,6 +7,7 @@ import { Card } from '../../components/ui/Card';
 import { ApiError, postJson } from '../../lib/api';
 import { session, useSession } from '../../lib/auth';
 import { BrandMark } from '../../app/BrandMark';
+import { DEMO_ACCOUNTS } from './demoAccounts';
 import './LoginPage.css';
 
 interface Credentials {
@@ -30,6 +31,8 @@ export function LoginPage() {
   const current = useSession();
   const navigate = useNavigate();
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/';
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const login = useMutation({
     mutationFn: (credentials: Credentials) => postJson<LoginResponse>('/auth/login', credentials),
     onSuccess: (response, { username }) => {
@@ -42,8 +45,7 @@ export function LoginPage() {
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    login.mutate({ username: String(form.get('username')).trim(), password: String(form.get('password')) });
+    login.mutate({ username: username.trim(), password });
   }
 
   return (
@@ -62,17 +64,60 @@ export function LoginPage() {
         <form className="login__form" onSubmit={onSubmit}>
           <div className="field">
             <label htmlFor="username">Kullanıcı adı</label>
-            <input id="username" name="username" className="input" autoComplete="username" required autoFocus />
+            <input
+              id="username"
+              name="username"
+              className="input"
+              autoComplete="username"
+              required
+              autoFocus
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+            />
           </div>
           <div className="field">
             <label htmlFor="password">Parola</label>
-            <input id="password" name="password" type="password" className="input" autoComplete="current-password" required />
+            <input
+              id="password"
+              name="password"
+              type="password"
+              className="input"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
           </div>
           {login.isError && <Alert tone="danger">{loginErrorMessage(login.error)}</Alert>}
           <Button type="submit" variant="primary" className="login__submit" disabled={login.isPending}>
             {login.isPending ? 'Giriş yapılıyor…' : 'Giriş yap'}
           </Button>
         </form>
+
+        <section className="login__demo" aria-labelledby="demo-accounts">
+          <h2 id="demo-accounts">Deneme hesapları</h2>
+          <ul>
+            {DEMO_ACCOUNTS.map((account) => (
+              <li key={account.username}>
+                <button
+                  type="button"
+                  className="login__demo-account"
+                  onClick={() => {
+                    setUsername(account.username);
+                    setPassword(account.password);
+                  }}
+                >
+                  <code>{account.username}</code> / <code>{account.password}</code>
+                </button>
+                <span className="muted">{account.note}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="muted">
+            Bir hesaba tıklayınca form dolar. Parolalar .env.example’daki varsayılanlar; .env’de değiştirdiyseniz
+            oradaki geçerli.
+          </p>
+        </section>
       </Card>
     </main>
   );

@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEMO_ACCOUNTS } from './demoAccounts';
+
+// Read from disk (tests run from web/): Vite refuses to import .env files, the right default for app code.
+const envExample = readFileSync('../.env.example', 'utf8');
 
 describe('DEMO_ACCOUNTS', () => {
   it('shows the same default passwords as .env.example', () => {
     const env = Object.fromEntries(
-      readFileSync(resolve(__dirname, '../../../../.env.example'), 'utf8')
+      envExample
         .split('\n')
         .filter((line) => line.includes('=') && !line.startsWith('#'))
         .map((line) => line.split('=', 2) as [string, string]),
