@@ -40,6 +40,7 @@ public class EmailRuleTests
     [InlineData("ayse @ornek.com")]
     [InlineData("ayse@ornek.")]
     [InlineData("ayse@.com")]
+    [InlineData("a@b..com")]
     public void Structurally_invalid_addresses_are_rejected(string value)
     {
         EmailRule.TryNormalize(value, out _).ShouldBeFalse();

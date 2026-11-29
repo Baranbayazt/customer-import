@@ -266,4 +266,28 @@ public class CsvRowReaderTests
 
         private int Check(int read) => Position > maxBytes ? throw new InvalidOperationException($"Read past {maxBytes} bytes") : read;
     }
+
+    [Fact]
+    public async Task Row_with_more_fields_than_the_header_is_malformed()
+    {
+        var rows = await Read($"{Header}\nC1,A,B,1,e,p,b,c,extra\n");
+
+        rows.ShouldHaveSingleItem().Fields.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task With_a_repeated_header_column_the_first_one_is_used()
+    {
+        var rows = await Read($"{Header},First Name\nC1,Ayşe,B,1,e,p,b,c,Ignored\n");
+
+        rows[0].Fields!.FirstName.ShouldBe("Ayşe");
+    }
+
+    [Fact]
+    public async Task Escaped_quote_does_not_close_an_open_field()
+    {
+        var (_, error) = await ReadUntilStop($"{Header}\nC1,A,B,1,e,p,b,c\nC2,\"a\"\"b,B,1,e,p,b,c\n");
+
+        error.RowNumber.ShouldBe(3);
+    }
 }

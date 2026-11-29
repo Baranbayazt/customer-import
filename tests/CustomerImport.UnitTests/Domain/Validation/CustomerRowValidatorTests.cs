@@ -131,4 +131,13 @@ public class CustomerRowValidatorTests
     {
         _sut.Validate(Valid() with { FirstName = name }).ErrorCodes.ShouldBe([ImportErrorCodes.RequiredFirstName]);
     }
+
+    [Fact]
+    public void National_id_with_surrounding_spaces_is_valid_and_stored_trimmed()
+    {
+        var result = _sut.Validate(Valid() with { NationalId = "  " + Valid().NationalId + " " });
+
+        result.ErrorCodes.ShouldBeEmpty();
+        result.Customer!.NationalId.ShouldBe(Valid().NationalId);
+    }
 }
