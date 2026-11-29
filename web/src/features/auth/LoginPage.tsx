@@ -113,10 +113,6 @@ export function LoginPage() {
               </li>
             ))}
           </ul>
-          <p className="muted">
-            Bir hesaba tıklayınca form dolar. Parolalar .env.example’daki varsayılanlar; .env’de değiştirdiyseniz
-            oradaki geçerli.
-          </p>
         </section>
       </Card>
     </main>
