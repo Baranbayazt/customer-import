@@ -134,6 +134,10 @@ export async function downloadFile(path: string, fallbackName: string): Promise<
   const link = document.createElement('a');
   link.href = url;
   link.download = filenameFromDisposition(response.headers.get('Content-Disposition'), fallbackName);
+  // Firefox ignores clicks on detached links, and Safari reads the blob after click() returns, so the
+  // link is attached for the click and the URL is revoked on a later tick.
+  document.body.append(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

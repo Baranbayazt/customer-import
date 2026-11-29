@@ -11,7 +11,7 @@ import { formatBytes, formatDateTime, formatDuration, formatNumber, formatPercen
 import { ErrorBreakdown } from './ErrorBreakdown';
 import { ErrorTable } from './ErrorTable';
 import { StatCards } from './StatCards';
-import { STATUS_META, isActive } from './status';
+import { STATUS_META, failureNotice, isActive } from './status';
 import { StatusBadge } from './StatusBadge';
 import type { ImportDetail } from './types';
 import { useImport } from './useImport';
@@ -54,14 +54,15 @@ export function ImportDetailPage() {
   const job = query.data;
   const finished = !isActive(job.status);
   const errorCount = job.invalidRows + job.duplicateRows;
+  const notice = failureNotice(job);
 
   return (
     <div className="stack">
       <DetailHeader job={job} />
 
-      {job.status === 'Failed' && (
-        <Alert tone="danger" title="Aktarım yarıda kaldı.">
-          {job.failureReason ?? 'İşlem beklenmeyen bir nedenle durdu.'}
+      {notice && (
+        <Alert tone={notice.tone} title={notice.title}>
+          {notice.text}
         </Alert>
       )}
 
