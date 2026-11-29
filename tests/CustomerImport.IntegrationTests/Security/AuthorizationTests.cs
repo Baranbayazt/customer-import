@@ -111,4 +111,30 @@ public class AuthorizationTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         await AssertUnauthorized(await client.GetAsync("/api/v1/imports"));
     }
+
+    [Fact]
+    public async Task Missing_token_challenge_names_the_bearer_scheme()
+    {
+        var response = await factory.CreateClient().GetAsync("/api/v1/imports");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        response.Headers.WwwAuthenticate.ToString().ShouldStartWith("Bearer");
+    }
+
+    [Theory]
+    [InlineData("GET", "/api/v1/nope", HttpStatusCode.NotFound, "NOT_FOUND")]
+    [InlineData("DELETE", "/api/v1/imports", HttpStatusCode.MethodNotAllowed, "METHOD_NOT_ALLOWED")]
+    public async Task Framework_errors_are_full_problem_details(string method, string path, HttpStatusCode status, string code)
+    {
+        var client = await factory.CreateAuthenticatedClientAsync();
+
+        var response = await client.SendAsync(new HttpRequestMessage(new HttpMethod(method), path));
+
+        response.StatusCode.ShouldBe(status);
+        response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        body.GetProperty("code").GetString().ShouldBe(code);
+        body.GetProperty("detail").GetString().ShouldNotBeNullOrWhiteSpace();
+        body.GetProperty("traceId").GetString().ShouldNotBeNullOrWhiteSpace();
+    }
 }

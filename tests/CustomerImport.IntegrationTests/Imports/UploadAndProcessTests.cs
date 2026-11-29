@@ -8,6 +8,16 @@ namespace CustomerImport.IntegrationTests.Imports;
 public class UploadAndProcessTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     [Fact]
+    public async Task Control_characters_are_removed_from_the_file_name()
+    {
+        var client = await factory.CreateAuthenticatedClientAsync();
+
+        var job = await factory.UploadAndWaitAsync(client, new CsvBuilder().Valid().Build(), "mus\u0000teri\u0001.csv");
+
+        job.GetProperty("fileName").GetString().ShouldBe("musteri.csv");
+    }
+
+    [Fact]
     public async Task Clean_file_is_accepted_at_once_and_fully_imported_in_the_background()
     {
         var client = await factory.CreateAuthenticatedClientAsync();
