@@ -31,6 +31,10 @@ export function uploadErrorMessage(error: ApiError): UploadErrorMessage {
       ? { message: 'Zorunlu sütunlar eksik:', items: error.missingColumns, retryable: false }
       : { message: error.detail ?? 'Başlık satırı okunamadı.', retryable: false };
   }
+  if (error.status >= 200 && error.status < 300) {
+    // Accepted, but the answer was lost on the way (a proxy dropped the body): a retry would import it twice.
+    return { message: 'Dosya alındı ama sunucunun yanıtı okunamadı. Geçmişte görünüyorsa tekrar yüklemeyin.', retryable: false };
+  }
   const rule = error.code && RULE_MESSAGES[error.code];
   if (rule) return { message: rule, retryable: false };
   if (error.status === 0) return { message: 'Yükleme tamamlanamadı.', retryable: true };
