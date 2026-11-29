@@ -25,4 +25,8 @@ describe('format', () => {
     expect(formatRelative('2026-11-29T11:59:40Z', now)).toBe('az önce');
     expect(formatRelative('2026-11-29T11:57:00Z', now)).toMatch(/^3 dk\.? önce$/);
   });
+
+  it('moves to the next unit when rounding reaches 1024', () => {
+    expect(formatBytes(1_048_570)).toBe('1 MB');
+  });
 });

@@ -10,6 +10,7 @@ describe('parsePage', () => {
     ['2.5', 1],
     ['abc', 1],
     ['1e3', 1],
+    ['999999999999', 1],
   ])('%s gives page %i', (value, expected) => {
     expect(parsePage(value)).toBe(expected);
   });

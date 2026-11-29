@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Route, Routes } from 'react-router';
-import { renderWithProviders } from '../../test/render';
+import { createTestClient, renderWithProviders } from '../../test/render';
 import { ImportDetailPage } from './ImportDetailPage';
 import type { ImportDetail } from './types';
 
@@ -107,5 +107,24 @@ describe('ImportDetailPage', () => {
 
     expect(await screen.findByText('Aktarım bilgisi alınamadı.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Yeniden dene' })).toBeInTheDocument();
+  });
+
+  it('keeps the loaded job on screen when a later refresh fails', async () => {
+    serve(job({ status: 'Processing', processedRows: 500, completedAt: null }));
+    const client = createTestClient();
+    renderWithProviders(
+      <Routes>
+        <Route path="/imports/:id" element={<ImportDetailPage />} />
+      </Routes>,
+      client,
+      ['/imports/j1'],
+    );
+    expect(await screen.findByText('IMP-20261129-000001')).toBeInTheDocument();
+
+    serve(503);
+    await client.refetchQueries();
+
+    expect(await screen.findByText(/Güncel bilgi alınamadı/)).toBeInTheDocument();
+    expect(screen.getByText('IMP-20261129-000001')).toBeInTheDocument();
   });
 });
