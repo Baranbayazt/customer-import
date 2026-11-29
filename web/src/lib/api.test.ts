@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, api, filenameFromDisposition, toApiError } from './api';
+import { ApiError, api, downloadFile, filenameFromDisposition, toApiError } from './api';
 import { session } from './auth';
 
 function problem(status: number, body: object) {
@@ -97,5 +97,32 @@ describe('filenameFromDisposition', () => {
 
   it('uses the fallback when the header is missing', () => {
     expect(filenameFromDisposition(null, 'x.csv')).toBe('x.csv');
+  });
+});
+
+describe('downloadFile', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it('keeps the blob url alive until the browser has started the download', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response('a,b\r\n')));
+    const revoke = vi.fn();
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: revoke }));
+    let attached = false;
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      attached = document.body.contains(this);
+    });
+
+    await downloadFile('/imports/1/errors/export', 'hatalar.csv');
+
+    expect(attached).toBe(true);
+    expect(revoke).not.toHaveBeenCalled();
+    await vi.runAllTimersAsync();
+    expect(revoke).toHaveBeenCalledWith('blob:x');
+    expect(document.querySelector('a[download]')).toBeNull();
   });
 });
