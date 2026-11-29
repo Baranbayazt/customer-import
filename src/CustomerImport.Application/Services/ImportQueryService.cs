@@ -18,6 +18,7 @@ public sealed class ImportQueryService(IImportJobRepository jobs, IImportRowErro
     {
         QueryValidation.Require(query.Page >= 1, "'page' 1 ya da daha büyük olmalı.");
         QueryValidation.Require(query.PageSize is >= 1 and <= MaxPageSize, $"'pageSize' 1 ile {MaxPageSize} arasında olmalı.");
+        QueryValidation.Require((long)(query.Page - 1) * query.PageSize <= int.MaxValue, "'page' çok büyük.");
         QueryValidation.Require(query.Sort is "createdAt" or "-createdAt", "'sort' createdAt ya da -createdAt olmalı.");
         QueryValidation.Require(query.From is null || query.To is null || query.From <= query.To, "'from' tarihi 'to' tarihinden sonra olamaz.");
         var status = QueryValidation.ParseEnum<ImportStatus>(query.Status, "status");

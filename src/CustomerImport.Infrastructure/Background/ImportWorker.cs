@@ -21,8 +21,11 @@ public sealed class ImportWorker(
     IImportJobQueue queue,
     ImportJobSignal signal,
     IOptions<ImportOptions> options,
+    TimeProvider clock,
     ILogger<ImportWorker> logger) : BackgroundService
 {
+    private static readonly TimeSpan[] AbandonRetryDelays = [TimeSpan.Zero, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5)];
+
     private readonly ImportOptions _options = options.Value;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -88,13 +91,28 @@ public sealed class ImportWorker(
         return true;
     }
 
+    // The usual cause is a short database outage, so closing the job is retried a few times. If the
+    // database stays down longer, the job is reset at the next start (data-model S5).
     private async Task AbandonAsync(Guid jobId)
     {
-        await using var scope = scopes.CreateAsyncScope();
-        var job = await scope.ServiceProvider.GetRequiredService<IImportJobRepository>().FindAsync(jobId, null, CancellationToken.None);
-        if (job is not null)
+        foreach (var delay in AbandonRetryDelays)
         {
-            await queue.CompleteAsync(jobId, ImportOutcome.Decide(job.TotalRows, job.SuccessRows), null, ImportFailureReasons.OutcomeNotRecorded, CancellationToken.None);
+            await Task.Delay(delay, clock);
+            try
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                var job = await scope.ServiceProvider.GetRequiredService<IImportJobRepository>().FindAsync(jobId, null, CancellationToken.None);
+                if (job is not null)
+                {
+                    await queue.CompleteAsync(jobId, ImportOutcome.Decide(job.TotalRows, job.SuccessRows), null, ImportFailureReasons.OutcomeNotRecorded, CancellationToken.None);
+                }
+
+                return;
+            }
+            catch (Exception exception)
+            {
+                ImportLog.OutcomeNotRecorded(logger, exception, jobId);
+            }
         }
     }
 }

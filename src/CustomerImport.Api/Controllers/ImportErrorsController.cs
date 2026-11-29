@@ -9,7 +9,8 @@ namespace CustomerImport.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/imports/{id:guid}/errors")]
-public sealed class ImportErrorsController(ImportErrorReportService reports, IErrorReportWriter reportWriter) : ControllerBase
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)] // rows carry personal data
+public sealed class ImportErrorsController(ImportErrorReportService reports, IErrorReportWriter reportWriter, ILogger<ImportErrorsController> logger) : ControllerBase
 {
     /// <summary>Rows that were not imported, with line number and every reason. Keyset paging.</summary>
     /// <param name="id">Import job id.</param>
@@ -42,6 +43,16 @@ public sealed class ImportErrorsController(ImportErrorReportService reports, IEr
 
         Response.ContentType = "text/csv; charset=utf-8";
         Response.Headers.ContentDisposition = new ContentDispositionHeaderValue("attachment") { FileName = export.FileName }.ToString();
-        await reportWriter.WriteAsync(Response.Body, export.Rows, cancellationToken);
+        try
+        {
+            await reportWriter.WriteAsync(Response.Body, export.Rows, cancellationToken);
+        }
+        catch (Exception exception) when (Response.HasStarted && !cancellationToken.IsCancellationRequested)
+        {
+            // Status and part of the file are already sent; aborting makes the client see a failed
+            // download instead of a truncated report that looks complete.
+            logger.LogError(exception, "Error report export failed mid-stream");
+            HttpContext.Abort();
+        }
     }
 }

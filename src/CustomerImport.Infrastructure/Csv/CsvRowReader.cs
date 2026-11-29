@@ -4,6 +4,7 @@ using System.Text;
 using CsvHelper;
 using CsvHelper.Configuration;
 using CustomerImport.Application.Abstractions;
+using CustomerImport.Application.Uploads;
 using CustomerImport.Domain.Validation;
 using CsvRow = CustomerImport.Application.Abstractions.CsvRow;
 
@@ -16,8 +17,11 @@ namespace CustomerImport.Infrastructure.Csv;
 /// </summary>
 public sealed class CsvRowReader : ICsvRowReader
 {
-    /// <summary>The longest legal field is an e-mail address (254); anything far beyond is an unclosed quote.</summary>
-    public const int MaxFieldLength = 4_096;
+    /// <summary>
+    /// Same bound as an upload line (64 KB): a field this long can only be an unclosed quote running
+    /// across lines, and the bound keeps memory flat when that happens.
+    /// </summary>
+    public const int MaxFieldLength = UploadInspectionStream.MaxLineBytes;
 
     public async IAsyncEnumerable<CsvRow> ReadAsync(Stream content, char delimiter, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
@@ -47,6 +51,12 @@ public sealed class CsvRowReader : ICsvRowReader
         {
             cancellationToken.ThrowIfCancellationRequested();
             var raw = parser.RawRecord.TrimEnd('\r', '\n');
+            if (IsUnclosedQuote(raw))
+            {
+                // Reached the end of the file inside quotes: the "record" swallowed the rows after it.
+                throw new MalformedFileException(lastEndLine + 1);
+            }
+
             var record = parser.Record ?? [];
             var fields = badData || record.Length != width ? null : ToFields(record, columns);
             badData = false;
@@ -68,6 +78,10 @@ public sealed class CsvRowReader : ICsvRowReader
             throw new MalformedFileException(lastEndLine + 1);
         }
     }
+
+    // Balanced quoting always has an even number of quote characters; an odd count spanning a line
+    // break means a quote was opened and never closed.
+    private static bool IsUnclosedQuote(string raw) => raw.Contains('\n') && raw.Count(c => c == '"') % 2 == 1;
 
     // RawRow is the line where the record ends; a quoted field may span several lines.
     private static int StartLine(int endLine, string raw) => endLine - raw.Count(c => c == '\n');

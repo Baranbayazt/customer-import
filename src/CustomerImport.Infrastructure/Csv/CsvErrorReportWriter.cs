@@ -33,7 +33,7 @@ public sealed class CsvErrorReportWriter : IErrorReportWriter
             csv.WriteField(row.ErrorType.ToString());
             csv.WriteField(string.Join('|', row.ErrorCodes));
             csv.WriteField(SpreadsheetSafe.Escape(row.ErrorMessage));
-            csv.WriteField(SpreadsheetSafe.Escape(row.RawLine));
+            csv.WriteField(SpreadsheetSafe.EscapeEmbedded(row.RawLine));
             await csv.NextRecordAsync();
         }
 

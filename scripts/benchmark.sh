@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Measures one import end to end against a running API and reports time and the API's peak memory.
 # Usage: scripts/benchmark.sh <rows> <api-pid | docker-container-name> [base-url]
-# Peak memory is the process's VmHWM (peak resident set) or, for a container, docker stats' maximum.
+# Peak memory is the process's VmHWM (peak resident set) or, for a container, cgroup v2 memory.peak.
 set -euo pipefail
 
 ROWS="$1"
@@ -22,7 +22,7 @@ peak_mb() {
   if [[ -r "/proc/$TARGET/status" ]]; then
     awk '/VmHWM/ {printf "%.0f", $2/1024}' "/proc/$TARGET/status"
   else
-    docker stats --no-stream --format '{{.MemUsage}}' "$TARGET" | awk '{print $1}'
+    docker exec "$TARGET" cat /sys/fs/cgroup/memory.peak | awk '{printf "%.0f", $1/1048576}'
   fi
 }
 

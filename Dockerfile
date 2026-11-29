@@ -11,7 +11,7 @@ RUN dotnet restore src/CustomerImport.Api/CustomerImport.Api.csproj
 COPY src/ src/
 RUN dotnet publish src/CustomerImport.Api/CustomerImport.Api.csproj -c Release -o /app --no-restore
 
-# Debian-based runtime: includes tzdata and ICU, needed for Europe/Istanbul and Turkish text.
+# The default (Ubuntu-based) runtime image includes tzdata and ICU, needed for Europe/Istanbul and Turkish text.
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=build /app .

@@ -21,8 +21,9 @@ internal static class QueryValidation
             return null;
         }
 
-        Require(!int.TryParse(value, out _) && Enum.TryParse<TEnum>(value, ignoreCase: true, out var parsed),
-            $"'{parameter}' şunlardan biri olmalı: {string.Join(", ", Enum.GetNames<TEnum>())}.");
-        return Enum.Parse<TEnum>(value, ignoreCase: true);
+        // Exact names only: Enum.TryParse would also accept "1", " Completed" or "A,B" (flags syntax).
+        var name = Enum.GetNames<TEnum>().FirstOrDefault(n => n.Equals(value, StringComparison.OrdinalIgnoreCase));
+        Require(name is not null, $"'{parameter}' şunlardan biri olmalı: {string.Join(", ", Enum.GetNames<TEnum>())}.");
+        return Enum.Parse<TEnum>(name!);
     }
 }
