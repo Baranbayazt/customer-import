@@ -47,8 +47,7 @@ public sealed class CsvRowReader : ICsvRowReader
         var width = parser.Record!.Length;
         badData = false; // a stray quote in an extra header column is not the first data row's fault
 
-        var lastEndLine = parser.RawRow;
-        while (await ReadNextAsync(parser, lastEndLine))
+        while (await ReadNextAsync(parser))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var rawRecord = parser.RawRecord;
@@ -72,12 +71,11 @@ public sealed class CsvRowReader : ICsvRowReader
             var broken = badData || record.Length != width;
             badData = false;
 
-            lastEndLine = parser.RawRow;
             yield return new CsvRow(startLine, span.TrimEnd('\r'), broken ? null : ToFields(record, columns));
         }
     }
 
-    private static async Task<bool> ReadNextAsync(CsvParser parser, int lastEndLine)
+    private static async Task<bool> ReadNextAsync(CsvParser parser)
     {
         try
         {
@@ -86,7 +84,8 @@ public sealed class CsvRowReader : ICsvRowReader
         catch (MaxFieldSizeException)
         {
             // Memory stays bounded: the parser gives up after MaxFieldLength characters.
-            throw new MalformedFileException(lastEndLine + 1);
+            // Row is the line the current record started on, blank lines before it included.
+            throw new MalformedFileException(parser.Row);
         }
     }
 
