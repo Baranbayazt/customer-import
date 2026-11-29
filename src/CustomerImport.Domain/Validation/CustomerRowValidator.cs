@@ -45,7 +45,8 @@ public sealed class CustomerRowValidator(TimeProvider clock)
         {
             errors.Add(requiredCode);
         }
-        else if (value.Length > maxLength)
+        // Runes, not UTF-16 units: the documented limit is in characters, and an emoji is two units.
+        else if (value.EnumerateRunes().Count() > maxLength)
         {
             errors.Add(tooLongCode);
         }
