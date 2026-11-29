@@ -21,21 +21,22 @@ docker compose up --build -d
 
 | Adres | Ne |
 |---|---|
-| http://localhost:3000 | Arayüz (`operator` / `.env`'deki `SEED_OPERATOR_PASSWORD`) |
+| http://localhost:3000 | Arayüz (deneme hesapları aşağıda; giriş ekranında da yazar) |
 | http://localhost:8080/swagger | API dokümantasyonu (OpenAPI: `/openapi/v1.json`) |
 | http://localhost:8080/health/ready | Veritabanına erişiliyor mu |
 
-Açılışta migration'lar uygulanır ve dört deneme hesabı oluşturulur. Her biri bir yetki kuralını
-göstermek için var:
+Açılışta migration'lar uygulanır ve üç deneme hesabı oluşturulur:
 
-| Kullanıcı | Rol | Parola (`.env`) | Ne gösterir |
-|---|---|---|---|
-| `operator` | Operator | `SEED_OPERATOR_PASSWORD` | Yalnız kendi yüklemelerini görür |
-| `operator2` | Operator | `SEED_OPERATOR2_PASSWORD` | İki operatör birbirinin yüklemelerini göremez (başkasının işi `404`) |
-| `admin` | Admin | `SEED_ADMIN_PASSWORD` | Herkesin yüklemelerini görür |
-| `pasif` | Operator, pasif | `SEED_INACTIVE_PASSWORD` | Pasif hesap giriş yapamaz (`401 ACCOUNT_DISABLED`) |
+| Kullanıcı | Varsayılan parola | `.env` değişkeni | Rol | Ne görür |
+|---|---|---|---|---|
+| `admin` | `admin-change-me` | `SEED_ADMIN_PASSWORD` | Admin | Herkesin yüklemelerini |
+| `user1` | `user1-change-me` | `SEED_USER1_PASSWORD` | Operator | Yalnız kendi yüklemelerini |
+| `user2` | `user2-change-me` | `SEED_USER2_PASSWORD` | Operator | Yalnız kendi yüklemelerini; `user1`'in işi ona `404` döner |
 
-Parolalar `.env`'den gelir ve hash'lenerek saklanır; depoda parola yoktur. Hesap zaten varsa
+Varsayılan parolalar `.env.example`'dakilerdir ve giriş ekranında da yazar; bir hesaba tıklamak formu
+doldurur.
+
+Parolalar `.env`'den gelir ve hash'lenerek saklanır. Hesap zaten varsa
 dokunulmaz, yani `.env`'deki parolayı sonradan değiştirmek mevcut hesabı değiştirmez. Kayıt olma ve
 parola sıfırlama yoktur (kapsam dışı); yeni kullanıcıyı gerçek bir sistemde admin açardı.
 
@@ -77,7 +78,7 @@ Hatalar RFC 9457 Problem Details (`application/problem+json`) ve sabit bir `code
 
 ```bash
 TOKEN=$(curl -s localhost:8080/api/v1/auth/login -H 'Content-Type: application/json' \
-  -d "{\"username\":\"operator\",\"password\":\"$SEED_OPERATOR_PASSWORD\"}" | jq -r .accessToken)
+  -d "{\"username\":\"user1\",\"password\":\"$SEED_USER1_PASSWORD\"}" | jq -r .accessToken)
 
 ID=$(curl -s localhost:8080/api/v1/imports -H "Authorization: Bearer $TOKEN" \
   -F file=@samples/customers-10k.csv | jq -r .id)
@@ -125,8 +126,8 @@ TEST_DATABASE_URL="Host=localhost;Username=postgres;Password=postgres" dotnet te
 
 # API'yi yerelde çalıştırmak
 export ConnectionStrings__Default="Host=localhost;Database=customer_import;Username=postgres;Password=postgres"
-export Jwt__SigningKey="en-az-32-karakterlik-bir-anahtar-0123456789" Seed__OperatorPassword=operator123 Seed__AdminPassword=admin12345 \
-  Seed__Operator2Password=operator2123 Seed__InactivePassword=pasif12345
+export Jwt__SigningKey="en-az-32-karakterlik-bir-anahtar-0123456789" \
+  Seed__AdminPassword=admin-change-me Seed__User1Password=user1-change-me Seed__User2Password=user2-change-me
 dotnet run --project src/CustomerImport.Api
 ```
 
@@ -157,7 +158,7 @@ testi (arayüzde ayrıca 46 Vitest testi). Paket art arda 10 kez çalıştırıl
 - **Sınırlar:** 300 MB ve 1.000.000 veri satırı (yapılandırılabilir). CSV'deki "Created Date"
   müşterinin kayıt tarihi (`created_date`) olarak saklanır.
 - **Aynı dosyanın yeniden yüklenmesi engellenmez;** satırları mükerrer sayılır.
-- **Kullanıcı yönetimi kapsam dışı:** kayıt olma, parola sıfırlama yok; dört hazır deneme hesabı var.
+- **Kullanıcı yönetimi kapsam dışı:** kayıt olma, parola sıfırlama yok; üç hazır deneme hesabı var (`admin`, `user1`, `user2`).
 
 ## Bilinen sınırlar
 
