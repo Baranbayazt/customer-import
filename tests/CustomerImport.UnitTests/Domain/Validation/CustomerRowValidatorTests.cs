@@ -72,7 +72,7 @@ public class CustomerRowValidatorTests
     }
 
     [Fact]
-    public void Length_counts_characters_as_the_database_does_not_utf16_units()
+    public void Length_counts_characters_not_utf16_units()
     {
         var emoji = string.Concat(Enumerable.Repeat("😀", 100));
 
