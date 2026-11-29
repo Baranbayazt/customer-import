@@ -1,5 +1,7 @@
 .detail-header {
   display: grid;
+  /* minmax(0, 1fr): without it the column grows to the longest file name and the page scrolls sideways. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
 
