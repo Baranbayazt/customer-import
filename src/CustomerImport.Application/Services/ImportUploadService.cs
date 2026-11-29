@@ -120,7 +120,7 @@ public sealed class ImportUploadService(
             throw new ValidationFailedException(ErrorCodes.FileNotCsv, "Satır sonları \\n ya da \\r\\n olmalı.");
         }
 
-        if (inspection.BytesRead == 0)
+        if (!inspection.HasContent)
         {
             throw new ValidationFailedException(ErrorCodes.FileEmpty, "Dosya boş.");
         }
