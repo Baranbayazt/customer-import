@@ -21,6 +21,8 @@ public class ApiDocumentationTests(ApiFactory factory) : IClassFixture<ApiFactor
         paths.ShouldContain("/api/v1/imports/{id}/summary");
         paths.ShouldContain("/api/v1/imports/{id}/errors");
         paths.ShouldContain("/api/v1/imports/{id}/errors/export");
+        document.GetProperty("paths").GetProperty("/api/v1/imports").GetProperty("post").GetProperty("summary").GetString()
+            .ShouldNotBeNullOrWhiteSpace();
         document.GetProperty("components").GetProperty("securitySchemes").GetProperty("Bearer").GetProperty("scheme").GetString().ShouldBe("bearer");
     }
 
