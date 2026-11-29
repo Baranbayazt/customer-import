@@ -77,7 +77,14 @@ public class CustomerRowValidatorTests
     [InlineData("not-a-date", ImportErrorCodes.InvalidBirthDate)]
     public void Birth_date_must_be_a_real_date_between_1900_and_today(string birthDate, string expected)
     {
-        _sut.Validate(Valid() with { BirthDate = birthDate }).ErrorCodes.ShouldBe([expected]);
+        _sut.Validate(Valid() with { BirthDate = birthDate }).ErrorCodes[0].ShouldBe(expected);
+    }
+
+    [Fact]
+    public void Future_birth_date_also_breaks_the_created_after_birth_rule()
+    {
+        _sut.Validate(Valid() with { BirthDate = "2026-11-30" }).ErrorCodes
+            .ShouldBe([ImportErrorCodes.BirthDateOutOfRange, ImportErrorCodes.CreatedDateBeforeBirthDate]);
     }
 
     [Fact]
