@@ -232,8 +232,11 @@ public class CsvRowReaderTests
     [Fact]
     public async Task Open_quote_stops_reading_at_its_line_instead_of_pulling_the_rest_of_the_file_into_memory()
     {
-        var tail = string.Concat(Enumerable.Repeat("\n" + new string('a', 30_000), 400)); // 12 MB inside the quote
-        var bytes = Encoding.UTF8.GetBytes($"{Header}\nC1,A,B,1,e,p,b,c\nC2,\"{new string('a', 30_000)}{tail}\",x\n");
+        // Every field stays under the 64 KB field limit: the quote closes and a new one opens on each
+        // line, so only the record as a whole grows (12 MB here).
+        var chunk = new string('a', 30_000);
+        var tail = string.Concat(Enumerable.Repeat($"\n{chunk}\",\"{chunk}", 200));
+        var bytes = Encoding.UTF8.GetBytes($"{Header}\nC1,A,B,1,e,p,b,c\nC2,\"{chunk}{tail}\n\"\n");
         var rows = new List<CsvRow>();
 
         var error = await Should.ThrowAsync<MalformedFileException>(async () =>
