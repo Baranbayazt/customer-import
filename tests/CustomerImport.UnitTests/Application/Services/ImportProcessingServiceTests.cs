@@ -26,6 +26,7 @@ public class ImportProcessingServiceTests
     public ImportProcessingServiceTests()
     {
         _storage.OpenRead(Arg.Any<string>()).Returns(_ => new MemoryStream());
+        _storage.GetSize(Arg.Any<string>()).Returns(100L); // same as Job()
         _writer.WriteBatchAsync(Arg.Any<ImportBatch>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
             var batch = call.Arg<ImportBatch>();
@@ -222,5 +223,17 @@ public class ImportProcessingServiceTests
         await sut.ProcessAsync(Job(4), CancellationToken.None);
 
         _batches.Select(b => b.ValidRows.Count).ShouldBe([2, 2]);
+    }
+
+    [Fact]
+    public async Task Stored_file_that_changed_size_since_upload_is_not_processed()
+    {
+        Rows(ValidRow(2));
+        _storage.GetSize(Arg.Any<string>()).Returns(60L);
+
+        await _sut.ProcessAsync(Job(1), CancellationToken.None);
+
+        await _queue.Received(1).CompleteAsync(Arg.Any<Guid>(), ImportStatus.Failed, null, ImportFailureReasons.FileChanged, Arg.Any<CancellationToken>());
+        _batches.ShouldBeEmpty();
     }
 }
