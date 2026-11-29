@@ -14,7 +14,7 @@ public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Seeded_operator_can_log_in()
     {
         var response = await factory.CreateClient().PostAsJsonAsync(
-            "/api/v1/auth/login", new { username = "operator", password = ApiFactory.OperatorPassword });
+            "/api/v1/auth/login", new { username = "user1", password = ApiFactory.User1Password });
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -24,7 +24,7 @@ public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Theory]
-    [InlineData("operator", "wrong-password")]
+    [InlineData("user1", "wrong-password")]
     [InlineData("nobody", "whatever")]
     public async Task Wrong_password_and_unknown_user_get_the_same_401(string username, string password)
     {
@@ -39,7 +39,7 @@ public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Missing_fields_are_a_400_with_stable_code()
     {
-        var response = await factory.CreateClient().PostAsJsonAsync("/api/v1/auth/login", new { username = "operator" });
+        var response = await factory.CreateClient().PostAsJsonAsync("/api/v1/auth/login", new { username = "user1" });
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
@@ -82,33 +82,33 @@ public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>
         }
 
         var users = await factory.Database.ScalarAsync<long>("SELECT count(*) FROM users");
-        var hash = await factory.Database.ScalarAsync<string>("SELECT password_hash FROM users WHERE username = 'operator'");
+        var hash = await factory.Database.ScalarAsync<string>("SELECT password_hash FROM users WHERE username = 'user1'");
 
-        users.ShouldBe(4);
-        hash.ShouldNotBe(ApiFactory.OperatorPassword);
-        factory.Services.GetRequiredService<IPasswordHasher>().Verify(hash, ApiFactory.OperatorPassword).ShouldBeTrue();
+        users.ShouldBe(3);
+        hash.ShouldNotBe(ApiFactory.User1Password);
+        factory.Services.GetRequiredService<IPasswordHasher>().Verify(hash, ApiFactory.User1Password).ShouldBeTrue();
     }
 }
 
 public class SeedAccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     [Fact]
-    public async Task Four_demo_accounts_are_seeded_with_their_roles_and_states()
+    public async Task Three_demo_accounts_are_seeded_with_their_roles()
     {
         _ = factory.CreateClient();
 
         var accounts = await factory.Database.ScalarAsync<string>(
             "SELECT string_agg(username || ':' || role || ':' || is_active, ',' ORDER BY username) FROM users");
 
-        accounts.ShouldBe("admin:Admin:true,operator:Operator:true,operator2:Operator:true,pasif:Operator:false");
+        accounts.ShouldBe("admin:Admin:true,user1:Operator:true,user2:Operator:true");
     }
 
     [Fact]
-    public async Task Second_operator_logs_in_and_cannot_see_the_first_operators_uploads()
+    public async Task User2_logs_in_and_cannot_see_user1s_uploads()
     {
         var first = await factory.CreateAuthenticatedClientAsync();
         var job = await factory.UploadAndWaitAsync(first, new CsvBuilder().Valid().Build());
-        var second = await factory.CreateAuthenticatedClientAsync("operator2");
+        var second = await factory.CreateAuthenticatedClientAsync("user2");
 
         (await second.GetAsync($"/api/v1/imports/{job.GetProperty("id").GetGuid()}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         var list = await second.GetFromJsonAsync<JsonElement>("/api/v1/imports");
@@ -116,13 +116,22 @@ public class SeedAccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Inactive_demo_account_cannot_log_in()
+    public async Task Deactivated_demo_account_cannot_log_in()
     {
-        var response = await factory.CreateClient().PostAsJsonAsync(
-            "/api/v1/auth/login", new { username = "pasif", password = ApiFactory.InactivePassword });
+        _ = factory.CreateClient();
+        await factory.Database.ExecuteAsync("UPDATE users SET is_active = false WHERE username = 'user2'");
+        try
+        {
+            var response = await factory.CreateClient().PostAsJsonAsync(
+                "/api/v1/auth/login", new { username = "user2", password = ApiFactory.User2Password });
 
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().ShouldBe("ACCOUNT_DISABLED");
+            response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+            (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().ShouldBe("ACCOUNT_DISABLED");
+        }
+        finally
+        {
+            await factory.Database.ExecuteAsync("UPDATE users SET is_active = true WHERE username = 'user2'");
+        }
     }
 }
 

@@ -132,7 +132,7 @@ public class ErrorReportTests(ApiFactory factory) : IClassFixture<ApiFactory>, I
     [Fact]
     public async Task Summary_of_a_job_still_running_is_409()
     {
-        var operatorId = await factory.Database.ScalarAsync<Guid>("SELECT id FROM users WHERE username = 'operator'");
+        var operatorId = await factory.Database.ScalarAsync<Guid>("SELECT id FROM users WHERE username = 'user1'");
         var running = await JobSeed.JobAsync(factory.Database, CustomerImport.Domain.Imports.ImportStatus.Processing, owner: operatorId);
 
         var response = await _client.GetAsync($"/api/v1/imports/{running.Id}/summary");

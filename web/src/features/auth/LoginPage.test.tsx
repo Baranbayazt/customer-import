@@ -54,12 +54,12 @@ describe('LoginPage', () => {
     renderWithProviders(<LoginPage />);
 
     const note = screen.getByRole('region', { name: 'Deneme hesapları' });
-    expect(note).toHaveTextContent('operator2-change-me');
-    expect(note).toHaveTextContent('giriş yapamaz');
+    expect(note).toHaveTextContent('user2-change-me');
+    expect(note).toHaveTextContent('herkesin');
 
-    await user.click(screen.getByRole('button', { name: /operator2/ }));
+    await user.click(screen.getByRole('button', { name: /user2/ }));
 
-    expect(screen.getByLabelText('Kullanıcı adı')).toHaveValue('operator2');
-    expect(screen.getByLabelText('Parola')).toHaveValue('operator2-change-me');
+    expect(screen.getByLabelText('Kullanıcı adı')).toHaveValue('user2');
+    expect(screen.getByLabelText('Parola')).toHaveValue('user2-change-me');
   });
 });

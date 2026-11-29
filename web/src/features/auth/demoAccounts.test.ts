@@ -17,6 +17,6 @@ describe('DEMO_ACCOUNTS', () => {
     expect(DEMO_ACCOUNTS.map((a) => [a.username, env[a.envVar]])).toEqual(
       DEMO_ACCOUNTS.map((a) => [a.username, a.password]),
     );
-    expect(DEMO_ACCOUNTS.map((a) => a.username)).toEqual(['operator', 'operator2', 'admin', 'pasif']);
+    expect(DEMO_ACCOUNTS.map((a) => a.username)).toEqual(['admin', 'user1', 'user2']);
   });
 });
