@@ -23,7 +23,7 @@ public sealed class CsvHeaderInspector : ICsvHeaderInspector
         using var parser = new CsvParser(new StringReader(line), config);
         var header = parser.Read() ? parser.Record ?? [] : [];
 
-        return new HeaderInspection(delimiter, CsvHeader.MissingColumns(header));
+        return new HeaderInspection(delimiter, CsvHeader.MissingColumns(header), CsvQuoting.EndsInsideQuotes(line, delimiter));
     }
 
     // Excel in Turkish locale saves CSV with ';', so the delimiter is the candidate seen most often outside quotes.

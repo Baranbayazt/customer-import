@@ -1,6 +1,7 @@
 namespace CustomerImport.Application.Abstractions;
 
-public sealed record HeaderInspection(char Delimiter, IReadOnlyList<string> MissingColumns);
+/// <param name="HasOpenQuote">The header line ends inside quotes, so its columns cannot be trusted.</param>
+public sealed record HeaderInspection(char Delimiter, IReadOnlyList<string> MissingColumns, bool HasOpenQuote = false);
 
 public interface ICsvHeaderInspector
 {

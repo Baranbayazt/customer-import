@@ -16,10 +16,11 @@ public static partial class SpreadsheetSafe
 
     /// <summary>
     /// For a raw CSV line kept inside one cell: a spreadsheet opened with ';' or tab as list separator
-    /// (Turkish Excel uses ';') splits it again, so every field that starts with a trigger is escaped.
+    /// (Turkish Excel uses ';') splits it again, and a line break inside a quoted field starts a new row
+    /// there, so every text that starts after a separator or a line break is escaped.
     /// </summary>
     public static string EscapeEmbedded(string rawLine) => FieldStart().Replace(rawLine, "$1'");
 
-    [GeneratedRegex(@"(^|[,;\t])(?=[=+\-@\r\n＝＋－＠])")]
+    [GeneratedRegex(@"(^|[,;\t\n]|\r(?!\n))(?=[=+\-@\r\n＝＋－＠])")]
     private static partial Regex FieldStart();
 }
