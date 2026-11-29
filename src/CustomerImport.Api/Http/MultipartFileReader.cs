@@ -23,17 +23,32 @@ public static class MultipartFileReader
 
         // The size limit is enforced while streaming (UploadInspectionStream), not by the reader.
         var reader = new MultipartReader(boundary, request.Body) { BodyLengthLimit = null };
-        while (await reader.ReadNextSectionAsync(cancellationToken) is { } section)
+        while (await NextSectionAsync(reader, cancellationToken) is { } section)
         {
             if (ContentDispositionHeaderValue.TryParse(section.ContentDisposition, out var disposition)
                 && disposition.IsFileDisposition()
                 && disposition.Name.Equals(FileFieldName, StringComparison.Ordinal))
             {
                 var fileName = HeaderUtilities.RemoveQuotes(disposition.FileNameStar.HasValue ? disposition.FileNameStar : disposition.FileName).Value ?? string.Empty;
-                return await onFile(section.Body, fileName);
+                return await onFile(new ClientBodyStream(section.Body), fileName);
             }
         }
 
         throw new ValidationFailedException(ErrorCodes.FileMissing, "İstekte 'file' adlı bir dosya parçası yok.");
+    }
+
+    internal static ValidationFailedException Malformed() =>
+        new(ErrorCodes.InvalidRequest, "Multipart istek gövdesi eksik ya da bozuk.");
+
+    private static async Task<MultipartSection?> NextSectionAsync(MultipartReader reader, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await reader.ReadNextSectionAsync(cancellationToken);
+        }
+        catch (Exception exception) when (ClientBodyStream.IsMalformedBody(exception))
+        {
+            throw Malformed();
+        }
     }
 }

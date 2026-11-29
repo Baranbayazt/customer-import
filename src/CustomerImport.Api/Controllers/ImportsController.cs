@@ -1,14 +1,16 @@
 using CustomerImport.Api.Http;
 using CustomerImport.Application.Contracts;
+using CustomerImport.Application.Options;
 using CustomerImport.Application.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace CustomerImport.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/imports")]
 [Produces("application/json")]
-public sealed class ImportsController(ImportUploadService uploads, ImportQueryService queries) : ControllerBase
+public sealed class ImportsController(ImportUploadService uploads, ImportQueryService queries, IOptions<ImportOptions> options) : ControllerBase
 {
     /// <summary>Uploads a customer CSV (multipart field "file"); processing continues in the background.</summary>
     /// <response code="202">Accepted; poll the Location URL for progress.</response>
@@ -22,6 +24,7 @@ public sealed class ImportsController(ImportUploadService uploads, ImportQuerySe
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status415UnsupportedMediaType, "application/problem+json")]
     public async Task<IActionResult> Upload(CancellationToken cancellationToken)
     {
+        RequestBodyLimit.Allow(HttpContext, options.Value.MaxFileSizeBytes);
         var user = User.ToUserContext();
         var accepted = await MultipartFileReader.ReadSingleFileAsync(
             Request,

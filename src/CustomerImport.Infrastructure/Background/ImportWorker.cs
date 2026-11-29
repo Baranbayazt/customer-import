@@ -1,7 +1,9 @@
 using CustomerImport.Application.Abstractions;
+using CustomerImport.Application.Imports;
 using CustomerImport.Application.Logging;
 using CustomerImport.Application.Options;
 using CustomerImport.Application.Services;
+using CustomerImport.Domain.Imports;
 using CustomerImport.Domain.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -65,15 +67,34 @@ public sealed class ImportWorker(
             return false;
         }
 
-        await using var scope = scopes.CreateAsyncScope();
-        var job = await scope.ServiceProvider.GetRequiredService<IImportJobRepository>().FindAsync(jobId, null, stoppingToken)
-            ?? throw new InvalidOperationException($"Claimed job {jobId} disappeared.");
-
-        using (logger.BeginScope(new Dictionary<string, object> { ["ImportJobId"] = job.Id, ["ReferenceNo"] = job.ReferenceNo }))
+        try
         {
-            await scope.ServiceProvider.GetRequiredService<ImportProcessingService>().ProcessAsync(job, stoppingToken);
+            await using var scope = scopes.CreateAsyncScope();
+            var job = await scope.ServiceProvider.GetRequiredService<IImportJobRepository>().FindAsync(jobId, null, stoppingToken)
+                ?? throw new InvalidOperationException($"Claimed job {jobId} disappeared.");
+
+            using (logger.BeginScope(new Dictionary<string, object> { ["ImportJobId"] = job.Id, ["ReferenceNo"] = job.ReferenceNo }))
+            {
+                await scope.ServiceProvider.GetRequiredService<ImportProcessingService>().ProcessAsync(job, stoppingToken);
+            }
+        }
+        catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+        {
+            // Without this the job would stay Processing until the next restart (S5 only runs at startup).
+            ImportLog.OutcomeNotRecorded(logger, exception, jobId);
+            await AbandonAsync(jobId);
         }
 
         return true;
+    }
+
+    private async Task AbandonAsync(Guid jobId)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var job = await scope.ServiceProvider.GetRequiredService<IImportJobRepository>().FindAsync(jobId, null, CancellationToken.None);
+        if (job is not null)
+        {
+            await queue.CompleteAsync(jobId, ImportOutcome.Decide(job.TotalRows, job.SuccessRows), null, ImportFailureReasons.OutcomeNotRecorded, CancellationToken.None);
+        }
     }
 }

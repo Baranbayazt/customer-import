@@ -31,4 +31,10 @@ public static partial class ImportLog
 
     [LoggerMessage(1008, LogLevel.Error, "Import worker loop failed; it will retry after the poll interval")]
     public static partial void WorkerLoopFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(1009, LogLevel.Warning, "Could not delete a rejected upload from storage")]
+    public static partial void CleanupFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(1010, LogLevel.Error, "Outcome of import job {ImportJobId} could not be recorded; marking it as interrupted")]
+    public static partial void OutcomeNotRecorded(ILogger logger, Exception exception, Guid importJobId);
 }

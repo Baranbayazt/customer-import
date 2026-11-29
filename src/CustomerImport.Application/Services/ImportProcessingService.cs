@@ -47,6 +47,11 @@ public sealed class ImportProcessingService(
             // Shutdown: the open batch rolled back; the job stays Processing and is resumed at next start.
             throw;
         }
+        catch (MalformedFileException exception)
+        {
+            await FinishAsync(job, totals, ImportOutcome.Decide(job.TotalRows, totals.Success), null, ImportFailureReasons.MalformedFrom(exception.RowNumber));
+            return;
+        }
         catch (IOException)
         {
             ImportLog.FileUnreadable(logger, job.ReferenceNo);
@@ -71,23 +76,32 @@ public sealed class ImportProcessingService(
         var invalid = new List<InvalidCustomerRow>();
         var lastRow = 0;
 
-        await foreach (var row in reader.ReadAsync(content, job.Delimiter, cancellationToken))
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (row.RowNumber <= job.LastCommittedRow)
+            await foreach (var row in reader.ReadAsync(content, job.Delimiter, cancellationToken))
             {
-                continue;
-            }
+                cancellationToken.ThrowIfCancellationRequested();
+                if (row.RowNumber <= job.LastCommittedRow)
+                {
+                    continue;
+                }
 
-            Classify(row, valid, invalid);
-            lastRow = row.RowNumber;
+                Classify(row, valid, invalid);
+                lastRow = row.RowNumber;
 
-            if (valid.Count + invalid.Count >= _batchSize)
-            {
-                totals.Add(await writer.WriteBatchAsync(new ImportBatch(job.Id, valid, invalid, lastRow), cancellationToken));
-                valid = new List<ValidCustomerRow>(_batchSize);
-                invalid = [];
+                if (valid.Count + invalid.Count >= _batchSize)
+                {
+                    totals.Add(await writer.WriteBatchAsync(new ImportBatch(job.Id, valid, invalid, lastRow), cancellationToken));
+                    valid = new List<ValidCustomerRow>(_batchSize);
+                    invalid = [];
+                }
             }
+        }
+        catch (MalformedFileException) when (valid.Count + invalid.Count > 0)
+        {
+            // Rows read before the unreadable point are still good: write them, then report the stop.
+            totals.Add(await writer.WriteBatchAsync(new ImportBatch(job.Id, valid, invalid, lastRow), cancellationToken));
+            throw;
         }
 
         if (valid.Count + invalid.Count > 0)

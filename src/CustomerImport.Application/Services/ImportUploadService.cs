@@ -59,8 +59,21 @@ public sealed class ImportUploadService(
         }
         catch
         {
-            await storage.DeleteAsync(promoted ? storedName : tempName, CancellationToken.None);
+            await DeleteQuietlyAsync(promoted ? storedName : tempName);
             throw;
+        }
+    }
+
+    // A failed cleanup must not replace the error the client needs to see.
+    private async Task DeleteQuietlyAsync(string name)
+    {
+        try
+        {
+            await storage.DeleteAsync(name, CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            ImportLog.CleanupFailed(logger, exception);
         }
     }
 
@@ -69,6 +82,16 @@ public sealed class ImportUploadService(
         if (!inspection.LooksLikeText)
         {
             throw new ValidationFailedException(ErrorCodes.FileNotCsv, "Dosya UTF-8 metin içeriğinde bir CSV değil.");
+        }
+
+        if (inspection.HasOverlongLine)
+        {
+            throw new ValidationFailedException(ErrorCodes.FileNotCsv, $"Dosyada {UploadInspectionStream.MaxLineBytes / 1024} KB'tan uzun bir satır var; müşteri CSV'si gibi görünmüyor.");
+        }
+
+        if (inspection.HasBareCarriageReturn)
+        {
+            throw new ValidationFailedException(ErrorCodes.FileNotCsv, "Satır sonları \\n ya da \\r\\n olmalı.");
         }
 
         if (inspection.BytesRead == 0)

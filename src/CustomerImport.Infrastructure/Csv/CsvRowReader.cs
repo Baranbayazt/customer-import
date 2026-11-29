@@ -16,6 +16,9 @@ namespace CustomerImport.Infrastructure.Csv;
 /// </summary>
 public sealed class CsvRowReader : ICsvRowReader
 {
+    /// <summary>The longest legal field is an e-mail address (254); anything far beyond is an unclosed quote.</summary>
+    public const int MaxFieldLength = 4_096;
+
     public async IAsyncEnumerable<CsvRow> ReadAsync(Stream content, char delimiter, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var badData = false;
@@ -25,6 +28,7 @@ public sealed class CsvRowReader : ICsvRowReader
             Mode = CsvMode.RFC4180,
             IgnoreBlankLines = true,
             BadDataFound = _ => badData = true,
+            MaxFieldSize = MaxFieldLength,
         };
 
         using var text = new StreamReader(content, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
@@ -38,7 +42,8 @@ public sealed class CsvRowReader : ICsvRowReader
         var columns = ColumnIndexes(parser.Record ?? []);
         var width = parser.Record!.Length;
 
-        while (await parser.ReadAsync())
+        var lastEndLine = parser.RawRow;
+        while (await ReadNextAsync(parser, lastEndLine))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var raw = parser.RawRecord.TrimEnd('\r', '\n');
@@ -46,7 +51,21 @@ public sealed class CsvRowReader : ICsvRowReader
             var fields = badData || record.Length != width ? null : ToFields(record, columns);
             badData = false;
 
+            lastEndLine = parser.RawRow;
             yield return new CsvRow(StartLine(parser.RawRow, raw), raw, fields);
+        }
+    }
+
+    private static async Task<bool> ReadNextAsync(CsvParser parser, int lastEndLine)
+    {
+        try
+        {
+            return await parser.ReadAsync();
+        }
+        catch (MaxFieldSizeException)
+        {
+            // Memory stays bounded: the parser gives up after MaxFieldLength characters.
+            throw new MalformedFileException(lastEndLine + 1);
         }
     }
 

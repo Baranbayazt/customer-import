@@ -16,7 +16,7 @@ public sealed class FileStorageOptions
 public sealed class LocalFileStorage(IOptions<FileStorageOptions> options) : IFileStorage
 {
     private const int BufferSize = 81_920;
-    private readonly string _root = Path.GetFullPath(options.Value.RootPath);
+    private readonly string _root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(options.Value.RootPath));
 
     public async Task<string> SaveTempAsync(Stream content, CancellationToken cancellationToken)
     {

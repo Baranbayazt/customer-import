@@ -10,14 +10,24 @@ namespace CustomerImport.Application.Uploads;
 /// </summary>
 public sealed class UploadInspectionStream(Stream inner, long maxBytes) : Stream
 {
+    /// <summary>A legal record is a few hundred bytes; a far longer line is not a customer CSV.</summary>
+    public const int MaxLineBytes = 64 * 1024;
+
     private readonly Decoder _utf8 = new UTF8Encoding(false, throwOnInvalidBytes: true).GetDecoder();
     private readonly char[] _chars = new char[4096];
     private bool _lineHasContent;
+    private bool _previousWasCarriageReturn;
+    private int _lineLength;
     private int _nonBlankLines;
 
     public long BytesRead { get; private set; }
 
     public bool LooksLikeText { get; private set; } = true;
+
+    /// <summary>Only \n and \r\n are accepted line endings (csv-format.md).</summary>
+    public bool HasBareCarriageReturn { get; private set; }
+
+    public bool HasOverlongLine { get; private set; }
 
     /// <summary>Non-blank physical lines minus the header. Quoted line breaks make this an estimate.</summary>
     public int DataRowCount => Math.Max(0, _nonBlankLines + (_lineHasContent ? 1 : 0) - 1);
@@ -55,8 +65,22 @@ public sealed class UploadInspectionStream(Stream inner, long maxBytes) : Stream
             throw new FileTooLargeException(maxBytes / (1024 * 1024));
         }
 
+        if (chunk.IsEmpty && _previousWasCarriageReturn)
+        {
+            HasBareCarriageReturn = true;
+        }
+
         foreach (var b in chunk)
         {
+            if (_previousWasCarriageReturn && b != (byte)'\n')
+            {
+                HasBareCarriageReturn = true;
+            }
+
+            _previousWasCarriageReturn = b == (byte)'\r';
+            _lineLength = b == (byte)'\n' ? 0 : _lineLength + 1;
+            HasOverlongLine |= _lineLength > MaxLineBytes;
+
             switch (b)
             {
                 case (byte)'\n':
