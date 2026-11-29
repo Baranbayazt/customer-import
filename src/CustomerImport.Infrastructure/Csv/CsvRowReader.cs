@@ -50,19 +50,29 @@ public sealed class CsvRowReader : ICsvRowReader
         while (await ReadNextAsync(parser, lastEndLine))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var raw = parser.RawRecord.TrimEnd('\r', '\n');
-            if (IsUnclosedQuote(raw))
+            // Only the record's own terminator is dropped: line breaks swallowed by an open quote at the
+            // end of the file are part of the record and must count.
+            var span = WithoutTerminator(parser.RawRecord);
+            var startLine = lastEndLine + 1;
+            if (EndsInsideQuotes(parser.RawRecord, delimiter))
             {
                 // Reached the end of the file inside quotes: the "record" swallowed the rows after it.
-                throw new MalformedFileException(lastEndLine + 1);
+                throw new MalformedFileException(startLine);
             }
 
             var record = parser.Record ?? [];
-            var fields = badData || record.Length != width ? null : ToFields(record, columns);
+            var broken = badData || record.Length != width;
             badData = false;
+            if (broken && span.Contains('\n'))
+            {
+                // A quote opened on one line and closed by a stray quote on a later one: the lines between
+                // were merged into this record. Reporting one malformed row would hide them, so stop here.
+                throw new MalformedFileException(startLine);
+            }
 
+            var raw = span.TrimEnd('\r', '\n');
             lastEndLine = parser.RawRow;
-            yield return new CsvRow(StartLine(parser.RawRow, raw), raw, fields);
+            yield return new CsvRow(StartLine(parser.RawRow, raw), raw, broken ? null : ToFields(record, columns));
         }
     }
 
@@ -79,9 +89,46 @@ public sealed class CsvRowReader : ICsvRowReader
         }
     }
 
-    // Balanced quoting always has an even number of quote characters; an odd count spanning a line
-    // break means a quote was opened and never closed.
-    private static bool IsUnclosedQuote(string raw) => raw.Contains('\n') && raw.Count(c => c == '"') % 2 == 1;
+    private static string WithoutTerminator(string raw) =>
+        raw.EndsWith("\r\n", StringComparison.Ordinal) ? raw[..^2] : raw.EndsWith('\n') ? raw[..^1] : raw;
+
+    // RFC 4180: a quote opens a quoted field only at the start of a field ("" inside it is an escaped
+    // quote). If the record ends while such a field is still open, the parser ran into the end of the
+    // file. A quote in the middle of a field is plain bad data and only breaks its own row.
+    private static bool EndsInsideQuotes(string raw, char delimiter)
+    {
+        var inQuotes = false;
+        var atFieldStart = true;
+        for (var i = 0; i < raw.Length; i++)
+        {
+            var c = raw[i];
+            if (inQuotes)
+            {
+                if (c == '"')
+                {
+                    if (i + 1 < raw.Length && raw[i + 1] == '"')
+                    {
+                        i++;
+                    }
+                    else
+                    {
+                        inQuotes = false;
+                    }
+                }
+            }
+            else if (c == '"' && atFieldStart)
+            {
+                inQuotes = true;
+                atFieldStart = false;
+            }
+            else
+            {
+                atFieldStart = c == delimiter || c == '\n';
+            }
+        }
+
+        return inQuotes;
+    }
 
     // RawRow is the line where the record ends; a quoted field may span several lines.
     private static int StartLine(int endLine, string raw) => endLine - raw.Count(c => c == '\n');

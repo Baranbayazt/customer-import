@@ -17,7 +17,9 @@ public sealed class CsvHeaderInspector : ICsvHeaderInspector
         var line = await text.ReadLineAsync(cancellationToken) ?? string.Empty;
         var delimiter = DetectDelimiter(line);
 
-        var config = new CsvConfiguration(CultureInfo.InvariantCulture) { Delimiter = delimiter.ToString(), Mode = CsvMode.RFC4180 };
+        // BadDataFound = null: a stray quote stays in the column name and shows up as a missing column.
+        // The default handler throws, and its message carries the whole line, which may be a data row.
+        var config = new CsvConfiguration(CultureInfo.InvariantCulture) { Delimiter = delimiter.ToString(), Mode = CsvMode.RFC4180, BadDataFound = null };
         using var parser = new CsvParser(new StringReader(line), config);
         var header = parser.Read() ? parser.Record ?? [] : [];
 
