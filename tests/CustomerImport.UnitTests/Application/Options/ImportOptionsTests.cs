@@ -21,4 +21,10 @@ public class ImportOptionsTests
     {
         IsValid(new ImportOptions()).ShouldBeTrue();
     }
+
+    [Fact]
+    public void Batch_size_limit_in_bytes_must_be_at_least_one_kilobyte()
+    {
+        IsValid(new ImportOptions { MaxBatchBytes = 1_023 }).ShouldBeFalse();
+    }
 }

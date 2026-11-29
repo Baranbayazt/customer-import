@@ -228,4 +228,39 @@ public class CsvRowReaderTests
         error.RowNumber.ShouldBe(5);
         rows.Select(r => r.RowNumber).ShouldBe([2]);
     }
+
+    [Fact]
+    public async Task Open_quote_stops_reading_at_its_line_instead_of_pulling_the_rest_of_the_file_into_memory()
+    {
+        var tail = string.Concat(Enumerable.Repeat("\n" + new string('a', 30_000), 400)); // 12 MB inside the quote
+        var bytes = Encoding.UTF8.GetBytes($"{Header}\nC1,A,B,1,e,p,b,c\nC2,\"{new string('a', 30_000)}{tail}\",x\n");
+        var rows = new List<CsvRow>();
+
+        var error = await Should.ThrowAsync<MalformedFileException>(async () =>
+        {
+            await foreach (var row in _sut.ReadAsync(new ReadLimitStream(bytes, maxBytes: 512 * 1024), ',', CancellationToken.None))
+            {
+                rows.Add(row);
+            }
+        });
+
+        error.RowNumber.ShouldBe(3);
+        rows.Select(r => r.RowNumber).ShouldBe([2]);
+    }
+
+    /// <summary>Fails the test if more than <c>maxBytes</c> are read: the reader must not run ahead.</summary>
+    private sealed class ReadLimitStream(byte[] content, int maxBytes) : MemoryStream(content)
+    {
+        public override int Read(byte[] buffer, int offset, int count) => Check(base.Read(buffer, offset, count));
+
+        public override int Read(Span<byte> buffer) => Check(base.Read(buffer));
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            Task.FromResult(Read(buffer, offset, count));
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult(Read(buffer.Span));
+
+        private int Check(int read) => Position > maxBytes ? throw new InvalidOperationException($"Read past {maxBytes} bytes") : read;
+    }
 }

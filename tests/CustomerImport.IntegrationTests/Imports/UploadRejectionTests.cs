@@ -50,6 +50,7 @@ public class UploadRejectionTests(SmallLimitApiFactory factory) : IClassFixture<
 
     [Theory]
     [InlineData("")]
+    [InlineData("\uFEFF")]
     [InlineData("Customer ID,First Name,Last Name,National ID,Email,Phone,Birth Date,Created Date\n")]
     public async Task Empty_or_header_only_file_is_rejected(string csv)
     {

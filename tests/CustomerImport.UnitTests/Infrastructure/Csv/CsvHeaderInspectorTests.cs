@@ -112,4 +112,15 @@ public class CsvHeaderInspectorTests
 
         result.MissingColumns.ShouldBeEmpty();
     }
+
+    [Theory]
+    [InlineData(';')]
+    [InlineData('\t')]
+    public async Task Stray_quote_in_an_extra_column_before_the_required_ones_does_not_hide_the_delimiter(char delimiter)
+    {
+        var result = await Inspect(("Not\"lar," + Header).Replace(',', delimiter) + "\nx");
+
+        result.Delimiter.ShouldBe(delimiter);
+        result.MissingColumns.ShouldBeEmpty();
+    }
 }

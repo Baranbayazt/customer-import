@@ -35,9 +35,9 @@ public class ImportProcessingServiceTests
         _sut = Create(batchSize: 2);
     }
 
-    private ImportProcessingService Create(int batchSize) => new(
+    private ImportProcessingService Create(int batchSize, long maxBatchBytes = 64L * 1024 * 1024) => new(
         _storage, _reader, new CustomerRowValidator(Clock), _writer, _queue,
-        Microsoft.Extensions.Options.Options.Create(new ImportOptions { BatchSize = batchSize }),
+        Microsoft.Extensions.Options.Options.Create(new ImportOptions { BatchSize = batchSize, MaxBatchBytes = maxBatchBytes }),
         NullLogger<ImportProcessingService>.Instance);
 
     private static ImportJob Job(int totalRows = 5) =>
@@ -210,5 +210,17 @@ public class ImportProcessingServiceTests
         await Should.ThrowAsync<InvalidOperationException>(() => _sut.ProcessAsync(Job(2), cts.Token));
 
         await _queue.DidNotReceiveWithAnyArgs().CompleteAsync(default, default, default, default, default);
+    }
+
+    [Fact]
+    public async Task Batch_is_also_cut_by_size_so_wide_rows_do_not_pile_up_in_memory()
+    {
+        var wide = new string('x', 600); // 1.2 KB as UTF-16
+        Rows([.. Enumerable.Range(2, 4).Select(n => ValidRow(n) with { RawLine = wide })]);
+        var sut = Create(batchSize: 100, maxBatchBytes: 2_048);
+
+        await sut.ProcessAsync(Job(4), CancellationToken.None);
+
+        _batches.Select(b => b.ValidRows.Count).ShouldBe([2, 2]);
     }
 }
