@@ -1,0 +1,55 @@
+import { useSyncExternalStore } from 'react';
+
+export interface Session {
+  token: string;
+  username: string;
+}
+
+const STORAGE_KEY = 'customer-import.session';
+const listeners = new Set<() => void>();
+let current: Session | null = read();
+let expired = false;
+
+function read(): Session | null {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Session) : null;
+  } catch {
+    return null;
+  }
+}
+
+function write(next: Session | null) {
+  current = next;
+  try {
+    if (next) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    else sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Storage can be blocked (private mode); the in-memory session still works for this tab.
+  }
+  listeners.forEach((listener) => listener());
+}
+
+export const session = {
+  get: () => current,
+  start(next: Session) {
+    expired = false;
+    write(next);
+  },
+  end(isExpired = false) {
+    expired = isExpired;
+    write(null);
+  },
+  /** True when the last session ended because the server rejected the token, so login can say why. */
+  isExpired: () => expired,
+  subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  },
+};
+
+export function useSession() {
+  return useSyncExternalStore(session.subscribe, session.get);
+}

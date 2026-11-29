@@ -1,0 +1,42 @@
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-6);
+  text-align: center;
+}
+
+.empty__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--space-2);
+  border-radius: 50%;
+  background: var(--neutral-soft);
+  color: var(--text-muted);
+}
+
+.empty--success .empty__icon {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.empty__icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.empty__title {
+  font-weight: 500;
+  font-size: var(--text-lg);
+}
+
+.empty__body {
+  max-width: 40ch;
+  color: var(--text-muted);
+}
+
+.empty__body .button {
+  margin-top: var(--space-3);
+}
