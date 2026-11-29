@@ -55,7 +55,9 @@ public class ImportErrorReportServiceTests
 
         page.HasMore.ShouldBeFalse();
         page.NextAfterRow.ShouldBe(2);
-        page.Items.ShouldHaveSingleItem().ShouldBe(new ImportRowErrorItem(2, "Validation", ["INVALID_EMAIL"], "E-posta adresi geçersiz.", "C2,Ayşe,12345678950"));
+        var item = page.Items.ShouldHaveSingleItem();
+        (item.RowNumber, item.ErrorType, item.ErrorMessage, item.RawLine).ShouldBe((2, "Validation", "E-posta adresi geçersiz.", "C2,Ayşe,12345678950"));
+        item.ErrorCodes.ShouldBe(["INVALID_EMAIL"]);
     }
 
     [Fact]

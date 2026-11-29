@@ -5,22 +5,35 @@ using CustomerImport.IntegrationTests.Fixtures;
 
 namespace CustomerImport.IntegrationTests.Imports;
 
-public class HistoryTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsyncLifetime
+/// <summary>Three operator uploads and one admin upload, created once for the whole class.</summary>
+public sealed class HistoryApiFactory : ApiFactory
+{
+    public List<string> OperatorRefs { get; } = [];
+
+    public override async Task InitializeAsync()
+    {
+        await base.InitializeAsync();
+        var operatorClient = await CreateAuthenticatedClientAsync();
+        var admin = await CreateAuthenticatedClientAsync("admin");
+        OperatorRefs.Add((await UploadAndWaitAsync(operatorClient, new CsvBuilder().ValidRows(2).Build(), "bir.csv")).GetProperty("referenceNo").GetString()!);
+        OperatorRefs.Add((await UploadAndWaitAsync(operatorClient, new CsvBuilder().Raw("C,A,B,1,e,p,b,c").Build(), "iki.csv")).GetProperty("referenceNo").GetString()!);
+        OperatorRefs.Add((await UploadAndWaitAsync(operatorClient, new CsvBuilder().Valid().Raw("C,A,B,1,e,p,b,c").Build(), "uc.csv")).GetProperty("referenceNo").GetString()!);
+        await UploadAndWaitAsync(admin, new CsvBuilder().Valid().Build(), "admin.csv");
+    }
+}
+
+public class HistoryTests(HistoryApiFactory factory) : IClassFixture<HistoryApiFactory>, IAsyncLifetime
 {
     private HttpClient _operator = null!;
     private HttpClient _admin = null!;
-    private readonly List<string> _operatorRefs = [];
+    private List<string> _operatorRefs = null!;
 
     public async Task InitializeAsync()
     {
         _operator = await factory.CreateAuthenticatedClientAsync();
         _admin = await factory.CreateAuthenticatedClientAsync("admin");
-        _operatorRefs.Add((await factory.UploadAndWaitAsync(_operator, new CsvBuilder().ValidRows(2).Build(), "bir.csv")).GetProperty("referenceNo").GetString()!);
-        _operatorRefs.Add((await factory.UploadAndWaitAsync(_operator, new CsvBuilder().Raw("C,A,B,1,e,p,b,c").Build(), "iki.csv")).GetProperty("referenceNo").GetString()!);
-        _operatorRefs.Add((await factory.UploadAndWaitAsync(_operator, new CsvBuilder().Valid().Raw("C,A,B,1,e,p,b,c").Build(), "uc.csv")).GetProperty("referenceNo").GetString()!);
-        await factory.UploadAndWaitAsync(_admin, new CsvBuilder().Valid().Build(), "admin.csv");
+        _operatorRefs = factory.OperatorRefs;
     }
-
     public Task DisposeAsync() => Task.CompletedTask;
 
     private static List<string> Refs(JsonElement page) =>
