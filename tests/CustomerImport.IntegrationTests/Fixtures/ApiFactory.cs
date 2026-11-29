@@ -1,4 +1,10 @@
 using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using CustomerImport.Application.Abstractions;
+using CustomerImport.Infrastructure.Queue;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -32,7 +38,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 ["Jwt:SigningKey"] = "integration-test-signing-key-0123456789abcdef",
                 ["Seed:OperatorPassword"] = OperatorPassword,
                 ["Seed:AdminPassword"] = AdminPassword,
-                ["Import:StoragePath"] = StoragePath,
+                ["Storage:RootPath"] = StoragePath,
+                ["Import:PollInterval"] = "01:00:00",
+                ["Import:BatchSize"] = "1000",
             };
             foreach (var (key, value) in ExtraSettings)
             {
@@ -41,6 +49,40 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
             config.AddInMemoryCollection(settings);
         });
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<PostgresImportJobQueue>();
+            services.AddSingleton<ImportCompletionAwaiter>(sp => new ImportCompletionAwaiter(sp.GetRequiredService<PostgresImportJobQueue>()));
+            services.AddSingleton<IImportJobQueue>(sp => sp.GetRequiredService<ImportCompletionAwaiter>());
+            ConfigureServices(services);
+        });
+    }
+
+    protected virtual void ConfigureServices(IServiceCollection services)
+    {
+    }
+
+    /// <summary>Uploads a CSV and waits until the worker has finished the job.</summary>
+    public async Task<JsonElement> UploadAndWaitAsync(HttpClient client, string csv, string fileName = "musteriler.csv")
+    {
+        var response = await UploadAsync(client, csv, fileName);
+        response.EnsureSuccessStatusCode();
+        var accepted = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var id = accepted.GetProperty("id").GetGuid();
+        await Services.GetRequiredService<ImportCompletionAwaiter>().WaitAsync(id).WaitAsync(TimeSpan.FromSeconds(60));
+        return await client.GetFromJsonAsync<JsonElement>($"/api/v1/imports/{id}");
+    }
+
+    public static Task<HttpResponseMessage> UploadAsync(HttpClient client, string csv, string fileName = "musteriler.csv") =>
+        UploadAsync(client, Encoding.UTF8.GetBytes(csv), fileName);
+
+    public static Task<HttpResponseMessage> UploadAsync(HttpClient client, byte[] content, string fileName)
+    {
+        var form = new MultipartFormDataContent();
+        var file = new ByteArrayContent(content);
+        file.Headers.ContentType = new MediaTypeHeaderValue("text/csv");
+        form.Add(file, "file", fileName);
+        return client.PostAsync("/api/v1/imports", form);
     }
 
     public async Task<HttpClient> CreateAuthenticatedClientAsync(string username = "operator")

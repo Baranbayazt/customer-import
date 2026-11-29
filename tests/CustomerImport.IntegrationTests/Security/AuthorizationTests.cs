@@ -1,0 +1,78 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using CustomerImport.IntegrationTests.Fixtures;
+
+namespace CustomerImport.IntegrationTests.Security;
+
+// HTTP-level port of eczanem jwt-auth.guard / jwt.strategy behaviour, plus job ownership.
+public class AuthorizationTests(ApiFactory factory) : IClassFixture<ApiFactory>
+{
+    private async Task AssertUnauthorized(HttpResponseMessage response)
+    {
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        body.GetProperty("code").GetString().ShouldBe("UNAUTHORIZED");
+        body.GetProperty("traceId").GetString().ShouldNotBeNullOrWhiteSpace();
+    }
+
+    [Fact]
+    public async Task Protected_endpoint_without_token_is_401()
+    {
+        await AssertUnauthorized(await factory.CreateClient().GetAsync($"/api/v1/imports/{Guid.NewGuid()}"));
+    }
+
+    [Fact]
+    public async Task Tampered_token_is_401()
+    {
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var token = client.DefaultRequestHeaders.Authorization!.Parameter!;
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token[..^4] + "AAAA");
+
+        await AssertUnauthorized(await client.GetAsync($"/api/v1/imports/{Guid.NewGuid()}"));
+    }
+
+    [Fact]
+    public async Task Token_of_a_user_deactivated_after_login_is_rejected()
+    {
+        var client = await factory.CreateAuthenticatedClientAsync("admin");
+        await factory.Database.ExecuteAsync("UPDATE users SET is_active = false WHERE username = 'admin'");
+        try
+        {
+            await AssertUnauthorized(await client.GetAsync($"/api/v1/imports/{Guid.NewGuid()}"));
+
+            var login = await factory.CreateClient().PostAsJsonAsync(
+                "/api/v1/auth/login", new { username = "admin", password = ApiFactory.AdminPassword });
+            (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().ShouldBe("ACCOUNT_DISABLED");
+        }
+        finally
+        {
+            await factory.Database.ExecuteAsync("UPDATE users SET is_active = true WHERE username = 'admin'");
+        }
+    }
+
+    [Fact]
+    public async Task Operator_cannot_see_someone_elses_job_but_admin_can()
+    {
+        var admin = await factory.CreateAuthenticatedClientAsync("admin");
+        var job = await factory.UploadAndWaitAsync(admin, new CsvBuilder().Valid().Build());
+        var id = job.GetProperty("id").GetGuid();
+
+        var asOperator = await (await factory.CreateAuthenticatedClientAsync()).GetAsync($"/api/v1/imports/{id}");
+        var asAdmin = await admin.GetAsync($"/api/v1/imports/{id}");
+
+        asOperator.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await asOperator.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().ShouldBe("NOT_FOUND");
+        asAdmin.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Unknown_job_is_404()
+    {
+        var client = await factory.CreateAuthenticatedClientAsync();
+
+        (await client.GetAsync($"/api/v1/imports/{Guid.NewGuid()}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+}
