@@ -2,17 +2,20 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CustomerImport.Infrastructure.Persistence.Seeding;
 
-/// <summary>Passwords of the built-in demo accounts. They come from the environment, never from the repository.</summary>
+/// <summary>
+/// Passwords of the built-in demo accounts, read from the environment. No length rule: for this demo the
+/// defaults equal the user names (admin/admin) so a reviewer can log in without looking anything up.
+/// </summary>
 public sealed class SeedOptions
 {
     public const string SectionName = "Seed";
 
-    [Required, MinLength(8)]
+    [Required]
     public string AdminPassword { get; init; } = string.Empty;
 
-    [Required, MinLength(8)]
+    [Required]
     public string User1Password { get; init; } = string.Empty;
 
-    [Required, MinLength(8)]
+    [Required]
     public string User2Password { get; init; } = string.Empty;
 }

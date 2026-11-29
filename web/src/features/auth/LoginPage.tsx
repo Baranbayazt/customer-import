@@ -107,7 +107,7 @@ export function LoginPage() {
                     setPassword(account.password);
                   }}
                 >
-                  <code>{account.username}</code> / <code>{account.password}</code>
+                  Kullanıcı adı: <code>{account.username}</code> · Şifre: <code>{account.password}</code>
                 </button>
                 <span className="muted">{account.note}</span>
               </li>
