@@ -148,7 +148,8 @@ varsayar — çoklu kopya için kalp atışı + toplayıcı gerekir (aşağıda)
 - Tüm hata yanıtları RFC 9457 Problem Details: sabit `code`, Türkçe `detail`, `traceId` (logdaki
   korelasyon kimliğiyle aynı). 500'lerde istisna mesajı, yığın izi ya da SQL dönmez.
 - Satır hataları istisna değildir, veridir: 50.000 hatalı satır için 50.000 istisna fırlatılmaz.
-- **Kimlik doğrulama:** JWT, iki hazır hesap (parolalar ortam değişkeninden). Davranış eczanem'den
+- **Kimlik doğrulama:** JWT, dört hazır deneme hesabı: iki operatör, bir admin, bir pasif hesap
+  (parolalar ortam değişkeninden). Davranış eczanem'den
   uyarlandı: olmayan ve pasif hesapta da sahte özetle parola karşılaştırması (zamanlama ile hesap
   sayımına karşı), olmayan hesap ile yanlış parola aynı yanıt, pasifleştirilen hesabın jetonu bir
   sonraki istekte reddedilir. Varsayılan politika her ucu korur; açık uçlar `[AllowAnonymous]`.

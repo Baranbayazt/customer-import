@@ -25,8 +25,19 @@ docker compose up --build -d
 | http://localhost:8080/swagger | API dokümantasyonu (OpenAPI: `/openapi/v1.json`) |
 | http://localhost:8080/health/ready | Veritabanına erişiliyor mu |
 
-Açılışta migration'lar uygulanır ve iki hesap oluşturulur: `operator` (yalnız kendi yüklemelerini görür)
-ve `admin` (tümünü görür). Parolalar `.env`'den gelir; depoda parola yoktur.
+Açılışta migration'lar uygulanır ve dört deneme hesabı oluşturulur. Her biri bir yetki kuralını
+göstermek için var:
+
+| Kullanıcı | Rol | Parola (`.env`) | Ne gösterir |
+|---|---|---|---|
+| `operator` | Operator | `SEED_OPERATOR_PASSWORD` | Yalnız kendi yüklemelerini görür |
+| `operator2` | Operator | `SEED_OPERATOR2_PASSWORD` | İki operatör birbirinin yüklemelerini göremez (başkasının işi `404`) |
+| `admin` | Admin | `SEED_ADMIN_PASSWORD` | Herkesin yüklemelerini görür |
+| `pasif` | Operator, pasif | `SEED_INACTIVE_PASSWORD` | Pasif hesap giriş yapamaz (`401 ACCOUNT_DISABLED`) |
+
+Parolalar `.env`'den gelir ve hash'lenerek saklanır; depoda parola yoktur. Hesap zaten varsa
+dokunulmaz, yani `.env`'deki parolayı sonradan değiştirmek mevcut hesabı değiştirmez. Kayıt olma ve
+parola sıfırlama yoktur (kapsam dışı); yeni kullanıcıyı gerçek bir sistemde admin açardı.
 
 Uçtan uca hızlı kontrol (örnek dosyayı yükler ve sonucu bekler):
 
@@ -114,7 +125,8 @@ TEST_DATABASE_URL="Host=localhost;Username=postgres;Password=postgres" dotnet te
 
 # API'yi yerelde çalıştırmak
 export ConnectionStrings__Default="Host=localhost;Database=customer_import;Username=postgres;Password=postgres"
-export Jwt__SigningKey="en-az-32-karakterlik-bir-anahtar-0123456789" Seed__OperatorPassword=operator123 Seed__AdminPassword=admin12345
+export Jwt__SigningKey="en-az-32-karakterlik-bir-anahtar-0123456789" Seed__OperatorPassword=operator123 Seed__AdminPassword=admin12345 \
+  Seed__Operator2Password=operator2123 Seed__InactivePassword=pasif12345
 dotnet run --project src/CustomerImport.Api
 ```
 
@@ -145,7 +157,7 @@ testi (arayüzde ayrıca 46 Vitest testi). Paket art arda 10 kez çalıştırıl
 - **Sınırlar:** 300 MB ve 1.000.000 veri satırı (yapılandırılabilir). CSV'deki "Created Date"
   müşterinin kayıt tarihi (`created_date`) olarak saklanır.
 - **Aynı dosyanın yeniden yüklenmesi engellenmez;** satırları mükerrer sayılır.
-- **Kullanıcı yönetimi kapsam dışı:** kayıt olma, parola sıfırlama yok; iki hazır hesap var.
+- **Kullanıcı yönetimi kapsam dışı:** kayıt olma, parola sıfırlama yok; dört hazır deneme hesabı var.
 
 ## Bilinen sınırlar
 
