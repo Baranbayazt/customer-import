@@ -111,6 +111,12 @@ export function ErrorTable({ job }: { job: ImportDetail }) {
         </Table>
       )}
 
+      {query.isFetchNextPageError && (
+        <div className="card-body">
+          <Alert tone="danger" title="Sonraki kayıtlar alınamadı. Yeniden denemek için “Daha fazla yükle”ye basın." />
+        </div>
+      )}
+
       {rows.length > 0 && (
         <div className="error-footer">
           <span className="muted num">
