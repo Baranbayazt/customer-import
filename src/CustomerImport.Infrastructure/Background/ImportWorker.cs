@@ -1,3 +1,4 @@
+using System.Data.Common;
 using CustomerImport.Application.Abstractions;
 using CustomerImport.Application.Imports;
 using CustomerImport.Application.Logging;
@@ -24,7 +25,7 @@ public sealed class ImportWorker(
     TimeProvider clock,
     ILogger<ImportWorker> logger) : BackgroundService
 {
-    private static readonly TimeSpan[] AbandonRetryDelays = [TimeSpan.Zero, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5)];
+    private static readonly TimeSpan[] RetryDelays = [TimeSpan.Zero, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5)];
 
     private readonly ImportOptions _options = options.Value;
 
@@ -81,38 +82,47 @@ public sealed class ImportWorker(
                 await scope.ServiceProvider.GetRequiredService<ImportProcessingService>().ProcessAsync(job, stoppingToken);
             }
         }
+        catch (DbException exception) when (exception.IsTransient && !stoppingToken.IsCancellationRequested)
+        {
+            ImportLog.TransientFailure(logger, exception, jobId);
+            await RetryAsync(jobId, () => queue.ReleaseAsync(jobId, CancellationToken.None));
+        }
         catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
         {
             // Without this the job would stay Processing until the next restart (S5 only runs at startup).
             ImportLog.OutcomeNotRecorded(logger, exception, jobId);
-            await AbandonAsync(jobId);
+            await RetryAsync(jobId, () => AbandonAsync(jobId));
         }
 
         return true;
     }
 
-    // The usual cause is a short database outage, so closing the job is retried a few times. If the
+    // The usual cause is a short database outage, so updating the job is retried a few times. If the
     // database stays down longer, the job is reset at the next start (data-model S5).
-    private async Task AbandonAsync(Guid jobId)
+    private async Task RetryAsync(Guid jobId, Func<Task> update)
     {
-        foreach (var delay in AbandonRetryDelays)
+        foreach (var delay in RetryDelays)
         {
             await Task.Delay(delay, clock);
             try
             {
-                await using var scope = scopes.CreateAsyncScope();
-                var job = await scope.ServiceProvider.GetRequiredService<IImportJobRepository>().FindAsync(jobId, null, CancellationToken.None);
-                if (job is not null)
-                {
-                    await queue.CompleteAsync(jobId, ImportOutcome.Decide(job.TotalRows, job.SuccessRows), null, ImportFailureReasons.OutcomeNotRecorded, CancellationToken.None);
-                }
-
+                await update();
                 return;
             }
             catch (Exception exception)
             {
                 ImportLog.OutcomeNotRecorded(logger, exception, jobId);
             }
+        }
+    }
+
+    private async Task AbandonAsync(Guid jobId)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var job = await scope.ServiceProvider.GetRequiredService<IImportJobRepository>().FindAsync(jobId, null, CancellationToken.None);
+        if (job is not null)
+        {
+            await queue.CompleteAsync(jobId, ImportOutcome.Decide(job.TotalRows, job.SuccessRows), null, ImportFailureReasons.OutcomeNotRecorded, CancellationToken.None);
         }
     }
 }

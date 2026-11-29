@@ -28,6 +28,10 @@ public sealed class PostgresImportJobQueue(NpgsqlDataSource dataSource, TimeProv
         WHERE id = @id AND status = 'Processing'
         """;
 
+    private const string ReleaseSql = """
+        UPDATE import_jobs SET status = 'Pending', modified_date = @now WHERE id = @id AND status = 'Processing'
+        """;
+
     private const string ResetSql = """
         UPDATE import_jobs SET status = 'Pending', modified_date = @now WHERE status = 'Processing'
         """;
@@ -46,6 +50,14 @@ public sealed class PostgresImportJobQueue(NpgsqlDataSource dataSource, TimeProv
         command.Parameters.AddWithValue("status", status.ToString());
         command.Parameters.Add(new NpgsqlParameter<int?>("total_rows", actualTotalRows) { NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Integer });
         command.Parameters.Add(new NpgsqlParameter<string?>("failure_reason", failureReason) { NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Text });
+        command.Parameters.AddWithValue("now", clock.GetUtcNow());
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task ReleaseAsync(Guid jobId, CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand(ReleaseSql);
+        command.Parameters.AddWithValue("id", jobId);
         command.Parameters.AddWithValue("now", clock.GetUtcNow());
         await command.ExecuteNonQueryAsync(cancellationToken);
     }

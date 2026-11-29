@@ -11,6 +11,9 @@ public interface IImportJobQueue
     /// <param name="actualTotalRows">Real record count when the whole file was read; null keeps the upload estimate.</param>
     Task CompleteAsync(Guid jobId, ImportStatus status, int? actualTotalRows, string? failureReason, CancellationToken cancellationToken);
 
+    /// <summary>Puts a Processing job back to Pending; it continues after its last committed row.</summary>
+    Task ReleaseAsync(Guid jobId, CancellationToken cancellationToken);
+
     /// <summary>At startup: jobs still marked Processing lost their worker with the previous process.</summary>
     Task<int> ResetInterruptedAsync(CancellationToken cancellationToken);
 }

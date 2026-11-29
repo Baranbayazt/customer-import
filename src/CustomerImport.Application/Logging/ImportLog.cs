@@ -37,4 +37,7 @@ public static partial class ImportLog
 
     [LoggerMessage(1010, LogLevel.Error, "Outcome of import job {ImportJobId} could not be recorded; marking it as interrupted")]
     public static partial void OutcomeNotRecorded(ILogger logger, Exception exception, Guid importJobId);
+
+    [LoggerMessage(1011, LogLevel.Warning, "Import job {ImportJobId} hit a transient database error; returning it to the queue")]
+    public static partial void TransientFailure(ILogger logger, Exception exception, Guid importJobId);
 }
