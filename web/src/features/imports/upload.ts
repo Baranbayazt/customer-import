@@ -35,6 +35,9 @@ export function uploadErrorMessage(error: ApiError): UploadErrorMessage {
     // Accepted, but the answer was lost on the way (a proxy dropped the body): a retry would import it twice.
     return { message: 'Dosya alındı ama sunucunun yanıtı okunamadı. Geçmişte görünüyorsa tekrar yüklemeyin.', retryable: false };
   }
+  if (error.status === 401) {
+    return { message: 'Oturumunuz sona erdi; dosya yüklenmedi. Giriş yapıp yeniden yükleyin.', retryable: true };
+  }
   const rule = error.code && RULE_MESSAGES[error.code];
   if (rule) return { message: rule, retryable: false };
   if (error.status === 0) return { message: 'Yükleme tamamlanamadı.', retryable: true };
