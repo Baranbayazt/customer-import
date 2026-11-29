@@ -26,28 +26,59 @@ public sealed class CsvHeaderInspector : ICsvHeaderInspector
         return new HeaderInspection(delimiter, CsvHeader.MissingColumns(header), CsvQuoting.EndsInsideQuotes(line, delimiter));
     }
 
-    // Excel in Turkish locale saves CSV with ';', so the delimiter is the candidate seen most often outside quotes.
+    // Excel in Turkish locale saves CSV with ';', so the delimiter is the candidate seen most often
+    // outside quotes. A quote opens a field only at its start, which depends on the delimiter, so each
+    // candidate is counted under its own rules: "Not"lar" in an extra column is data, not a quote.
     private static char DetectDelimiter(string line)
     {
-        var counts = new int[Candidates.Length];
-        var quoted = false;
-        foreach (var c in line)
+        var best = ',';
+        var bestCount = 0;
+        foreach (var candidate in Candidates)
         {
-            if (c == '"')
+            var count = CountOutsideQuotes(line, candidate);
+            if (count > bestCount)
             {
-                quoted = !quoted;
-            }
-            else if (!quoted)
-            {
-                var index = Array.IndexOf(Candidates, c);
-                if (index >= 0)
-                {
-                    counts[index]++;
-                }
+                (best, bestCount) = (candidate, count);
             }
         }
 
-        var best = Array.IndexOf(counts, counts.Max());
-        return counts[best] == 0 ? ',' : Candidates[best];
+        return best;
+    }
+
+    private static int CountOutsideQuotes(string line, char delimiter)
+    {
+        var count = 0;
+        var inQuotes = false;
+        var atFieldStart = true;
+        for (var i = 0; i < line.Length; i++)
+        {
+            var c = line[i];
+            if (inQuotes)
+            {
+                if (c == '"')
+                {
+                    if (i + 1 < line.Length && line[i + 1] == '"')
+                    {
+                        i++;
+                    }
+                    else
+                    {
+                        inQuotes = false;
+                    }
+                }
+            }
+            else if (c == '"' && atFieldStart)
+            {
+                inQuotes = true;
+                atFieldStart = false;
+            }
+            else
+            {
+                atFieldStart = c == delimiter;
+                count += atFieldStart ? 1 : 0;
+            }
+        }
+
+        return count;
     }
 }
