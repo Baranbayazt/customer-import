@@ -136,8 +136,9 @@ sağlayıcılarda yok); her test sınıfı kendi veritabanını oluşturup siler
 push'ta biçim denetimi, derleme, tüm testler ve **satır ≥ %80, dal ≥ %80** coverage eşiğini çalıştırır;
 ayrıca Docker imajlarını derleyip sistemi ayağa kaldırır ve örnek dosyayı API ile nginx üzerinden işletir.
 
-Son ölçüm (`src/**`, migration'lar hariç): satır **%97,1**, dal **%94,1**; 290 unit + 110 entegrasyon
-testi (arayüzde ayrıca 53 Vitest testi). Paket art arda defalarca çalıştırıldı, kararsız test görülmedi.
+Son ölçüm (`src/**`, migration'lar hariç): satır **%96,8**, dal **%93,7**; 314 unit + 119 entegrasyon
+testi (arayüzde ayrıca 68 Vitest testi). Birim testleri CI'da bir kez de `Europe/Istanbul` saat
+diliminde koşar. Paket art arda defalarca çalıştırıldı, kararsız test görülmedi.
 
 ## Varsayımlar
 
@@ -167,7 +168,9 @@ testi (arayüzde ayrıca 53 Vitest testi). Paket art arda defalarca çalıştır
   da gerçekten çok satırlı bir alan işi o satırda durdurur; önceki satırlar aktarılmış kalır ve neden
   işin ayrıntısında gösterilir. Üçü birbirinden ayırt edilemez; sessizce satır kaybetmek yerine durmak
   seçildi.
-- Kısa bir veritabanı kesintisinde iş kuyruğa döner ve son kaydedilen satırdan devam eder.
+- Kısa bir veritabanı kesintisinde iş kuyruğa döner ve son kaydedilen satırdan devam eder; açılışta
+  veritabanına ulaşılamazsa işleyiciler bağlantı gelene kadar bekler. Uzun bir kesintide (onlarca
+  saniye) iş "İşleniyor"da kalabilir ve bir sonraki açılışta devam eder.
 - Pasif bir hesabın varlığı `ACCOUNT_DISABLED` yanıtından anlaşılabilir (eczanem'deki davranışla aynı, bilinçli).
 - Yüklenen dosyalar ve hatalı satırların ham içeriği kişisel veri içerir ve süresiz saklanır; saklama
   politikası üretim notu olarak yazıldı.
