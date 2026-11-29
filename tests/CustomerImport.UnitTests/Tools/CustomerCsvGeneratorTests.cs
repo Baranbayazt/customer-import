@@ -73,22 +73,22 @@ public class CustomerCsvGeneratorTests
     }
 
     [Theory]
-    [InlineData(new[] { "--rows", "10", "--invalid-rate", "0.5", "--duplicate-rate", "0.1", "--seed", "4", "-o", "x.csv" }, 10, 0.5, 0.1, 4, "x.csv")]
-    [InlineData(new[] { "--rows", "3" }, 3, 0.05, 0.03, 2026, null)]
-    public void Arguments_are_parsed_with_defaults(string[] args, int rows, double invalid, double duplicate, int seed, string? output)
+    [InlineData("--rows 10 --invalid-rate 0.5 --duplicate-rate 0.1 --seed 4 -o x.csv", 10, 0.5, 0.1, 4, "x.csv")]
+    [InlineData("--rows 3", 3, 0.05, 0.03, 2026, null)]
+    public void Arguments_are_parsed_with_defaults(string args, int rows, double invalid, double duplicate, int seed, string? output)
     {
-        var (options, path) = GeneratorOptions.Parse(args);
+        var (options, path) = GeneratorOptions.Parse(args.Split(' '));
 
         options.ShouldBe(new GeneratorOptions(rows, invalid, duplicate, seed));
         path.ShouldBe(output);
     }
 
     [Theory]
-    [InlineData(new[] { "--rows", "0" })]
-    [InlineData(new[] { "--invalid-rate", "1.5" })]
-    [InlineData(new[] { "--unknown" })]
-    public void Invalid_arguments_are_rejected(string[] args)
+    [InlineData("--rows 0")]
+    [InlineData("--invalid-rate 1.5")]
+    [InlineData("--unknown")]
+    public void Invalid_arguments_are_rejected(string args)
     {
-        Should.Throw<ArgumentException>(() => GeneratorOptions.Parse(args));
+        Should.Throw<ArgumentException>(() => GeneratorOptions.Parse(args.Split(' ')));
     }
 }
