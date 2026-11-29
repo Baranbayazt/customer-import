@@ -22,6 +22,8 @@ services:
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env}
       Seed__OperatorPassword: ${SEED_OPERATOR_PASSWORD:?set SEED_OPERATOR_PASSWORD in .env}
       Seed__AdminPassword: ${SEED_ADMIN_PASSWORD:?set SEED_ADMIN_PASSWORD in .env}
+      Seed__Operator2Password: ${SEED_OPERATOR2_PASSWORD:?set SEED_OPERATOR2_PASSWORD in .env}
+      Seed__InactivePassword: ${SEED_INACTIVE_PASSWORD:?set SEED_INACTIVE_PASSWORD in .env}
     ports:
       - "8080:8080"
     volumes:
