@@ -8,6 +8,7 @@ import { formatNumber } from '../../lib/format';
 import { ImportsTable } from './ImportsTable';
 import { STATUSES, STATUS_META } from './status';
 import type { ImportStatus } from './types';
+import { parsePage } from './paging';
 import { UploadCard } from './UploadCard';
 import { useImports } from './useImports';
 import './ImportsPage.css';
@@ -18,7 +19,7 @@ function parseStatus(value: string | null): ImportStatus | null {
 
 export function ImportsPage() {
   const [params, setParams] = useSearchParams();
-  const page = Math.max(1, Number(params.get('page')) || 1);
+  const page = parsePage(params.get('page'));
   const status = parseStatus(params.get('status'));
   const query = useImports(page, status);
 
@@ -80,7 +81,13 @@ export function ImportsPage() {
             />
           </div>
         ) : data && data.items.length === 0 ? (
-          status ? (
+          data.totalItems > 0 ? (
+            <EmptyState icon={<SearchX />} title="Bu sayfada aktarım yok">
+              <Button size="sm" onClick={() => update({ page: 1 })}>
+                İlk sayfaya dön
+              </Button>
+            </EmptyState>
+          ) : status ? (
             <EmptyState icon={<SearchX />} title="Bu durumda aktarım yok">
               <Button size="sm" onClick={() => update({ status: null })}>
                 Süzgeci temizle
