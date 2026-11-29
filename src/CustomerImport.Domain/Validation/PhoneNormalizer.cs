@@ -9,6 +9,14 @@ public static class PhoneNormalizer
     public static bool TryNormalize(string value, out string normalized)
     {
         normalized = string.Empty;
+
+        // A country code other than +90 is a foreign number, even if its digits happen to count to 10.
+        var trimmed = value.TrimStart();
+        if (trimmed.StartsWith('+') && !new string(trimmed.Where(char.IsAsciiDigit).ToArray()).StartsWith("90", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
         var digits = new string(value.Where(char.IsAsciiDigit).ToArray());
 
         var national = digits switch
