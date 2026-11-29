@@ -1,0 +1,64 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { Route, Routes, useLocation } from 'react-router';
+import { renderWithProviders } from '../../test/render';
+import { ImportsTable } from './ImportsTable';
+import type { ImportJob } from './types';
+
+const base: ImportJob = {
+  id: 'a',
+  referenceNo: 'IMP-1',
+  fileName: 'a.csv',
+  status: 'Completed',
+  totalRows: 2000,
+  processedRows: 2000,
+  successRows: 1500,
+  invalidRows: 500,
+  duplicateRows: 0,
+  createdAt: '2026-11-29T10:00:00Z',
+  startedAt: null,
+  completedAt: null,
+};
+
+function Where() {
+  return <p data-testid="where">{useLocation().pathname}</p>;
+}
+
+describe('ImportsTable', () => {
+  it('shows queue position, live progress and the final count by status', () => {
+    renderWithProviders(
+      <ImportsTable
+        jobs={[
+          { ...base, id: 'p', referenceNo: 'IMP-P', status: 'Pending' },
+          { ...base, id: 'r', referenceNo: 'IMP-R', status: 'Processing', processedRows: 500 },
+          base,
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('Sırada')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'IMP-R ilerlemesi' })).toHaveAttribute('aria-valuenow', '25');
+    expect(screen.getByText('1.500')).toBeInTheDocument();
+  });
+
+  it('opens the detail page when a row is clicked', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Routes>
+        <Route path="/" element={<ImportsTable jobs={[base]} />} />
+        <Route path="*" element={<Where />} />
+      </Routes>,
+    );
+
+    await user.click(screen.getByText('a.csv'));
+
+    expect(screen.getByTestId('where')).toHaveTextContent('/imports/a');
+  });
+
+  it('keeps the layout with placeholder rows while loading', () => {
+    renderWithProviders(<ImportsTable />);
+
+    expect(screen.getByRole('table', { name: 'Aktarım geçmişi' })).toHaveAttribute('aria-busy', 'true');
+  });
+});
