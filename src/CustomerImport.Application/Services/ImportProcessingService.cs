@@ -1,4 +1,3 @@
-using System.Data.Common;
 using CustomerImport.Application.Abstractions;
 using CustomerImport.Application.Imports;
 using CustomerImport.Application.Logging;
@@ -59,7 +58,7 @@ public sealed class ImportProcessingService(
             await FinishAsync(job, totals, ImportOutcome.Decide(job.TotalRows, totals.Success), null, ImportFailureReasons.FileUnreadable);
             return;
         }
-        catch (DbException exception) when (exception.IsTransient)
+        catch (Exception exception) when (TransientErrors.IsTransient(exception))
         {
             // A dropped connection or timeout says nothing about the file. Every committed batch has its
             // checkpoint, so the worker puts the job back in the queue instead of recording an outcome.

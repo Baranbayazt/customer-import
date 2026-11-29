@@ -38,6 +38,12 @@ public static partial class ImportLog
     [LoggerMessage(1010, LogLevel.Error, "Outcome of import job {ImportJobId} could not be recorded; marking it as interrupted")]
     public static partial void OutcomeNotRecorded(ILogger logger, Exception exception, Guid importJobId);
 
+    [LoggerMessage(1012, LogLevel.Error, "Import job {ImportJobId} could not be returned to the queue; it is reset at the next start")]
+    public static partial void ReleaseFailed(ILogger logger, Exception exception, Guid importJobId);
+
+    [LoggerMessage(1013, LogLevel.Error, "Interrupted imports could not be returned to the queue at startup; retrying")]
+    public static partial void ResetFailed(ILogger logger, Exception exception);
+
     [LoggerMessage(1011, LogLevel.Warning, "Import job {ImportJobId} hit a transient database error; returning it to the queue")]
     public static partial void TransientFailure(ILogger logger, Exception exception, Guid importJobId);
 }

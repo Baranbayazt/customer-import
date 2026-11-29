@@ -21,5 +21,6 @@ public sealed class ImportOptions
     public int MaxRows { get; init; } = 1_000_000;
 
     /// <summary>Fallback polling when no upload signal arrives (e.g. jobs left by a restart).</summary>
+    [Range(typeof(TimeSpan), "00:00:00.001", "1.00:00:00")]
     public TimeSpan PollInterval { get; init; } = TimeSpan.FromSeconds(5);
 }
