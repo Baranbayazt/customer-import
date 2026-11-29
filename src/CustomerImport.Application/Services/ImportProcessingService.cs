@@ -24,6 +24,7 @@ public sealed class ImportProcessingService(
     ILogger<ImportProcessingService> logger)
 {
     private readonly int _batchSize = options.Value.BatchSize;
+    private readonly long _maxBatchBytes = options.Value.MaxBatchBytes;
 
     public async Task ProcessAsync(ImportJob job, CancellationToken cancellationToken)
     {
@@ -81,6 +82,7 @@ public sealed class ImportProcessingService(
         var valid = new List<ValidCustomerRow>(_batchSize);
         var invalid = new List<InvalidCustomerRow>();
         var lastRow = 0;
+        long batchBytes = 0;
 
         try
         {
@@ -94,9 +96,11 @@ public sealed class ImportProcessingService(
 
                 Classify(row, valid, invalid);
                 lastRow = row.RowNumber;
+                batchBytes += row.RawLine.Length * sizeof(char);
 
-                if (valid.Count + invalid.Count >= _batchSize)
+                if (valid.Count + invalid.Count >= _batchSize || batchBytes >= _maxBatchBytes)
                 {
+                    batchBytes = 0;
                     totals.Add(await writer.WriteBatchAsync(new ImportBatch(job.Id, valid, invalid, lastRow), cancellationToken));
                     valid = new List<ValidCustomerRow>(_batchSize);
                     invalid = [];
