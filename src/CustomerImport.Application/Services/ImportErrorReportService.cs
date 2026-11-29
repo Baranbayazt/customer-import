@@ -27,6 +27,12 @@ public sealed class ImportErrorReportService(IImportJobRepository jobs, IImportR
     public async Task<ErrorReportExport> GetExportAsync(Guid jobId, UserContext user, CancellationToken cancellationToken)
     {
         var job = await EnsureVisibleAsync(jobId, user, cancellationToken);
+        // A file of a running job would look complete while missing every row still to come.
+        if (!job.Status.IsFinal())
+        {
+            throw new ImportNotFinishedException();
+        }
+
         return new ErrorReportExport($"{job.ReferenceNo}-hatalar.csv", errors.StreamAsync(jobId, cancellationToken));
     }
 
