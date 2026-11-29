@@ -86,6 +86,19 @@ public class HistoryTests(HistoryApiFactory factory) : IClassFixture<HistoryApiF
     }
 
     [Theory]
+    [InlineData("+03:00")]
+    [InlineData("-05:00")]
+    public async Task Date_filter_accepts_any_utc_offset(string offset)
+    {
+        var past = DateTimeOffset.UtcNow.AddDays(-1).ToOffset(TimeSpan.Parse(offset.TrimStart('+'))).ToString("yyyy-MM-ddTHH:mm:sszzz");
+
+        var response = await _operator.GetAsync($"/api/v1/imports?from={Uri.EscapeDataString(past)}");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("totalItems").GetInt32().ShouldBe(3);
+    }
+
+    [Theory]
     [InlineData("page=0")]
     [InlineData("pageSize=101")]
     [InlineData("status=Unknown")]
@@ -96,6 +109,9 @@ public class HistoryTests(HistoryApiFactory factory) : IClassFixture<HistoryApiF
         var response = await _operator.GetAsync($"/api/v1/imports?{query}");
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().ShouldBe("INVALID_REQUEST");
+        response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        body.GetProperty("code").GetString().ShouldBe("INVALID_REQUEST");
+        body.GetProperty("detail").GetString().ShouldNotBeNullOrWhiteSpace();
     }
 }

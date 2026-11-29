@@ -42,8 +42,33 @@ public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await factory.CreateClient().PostAsJsonAsync("/api/v1/auth/login", new { username = "operator" });
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         body.GetProperty("code").GetString().ShouldBe("INVALID_REQUEST");
+        body.GetProperty("detail").GetString().ShouldNotBeNullOrWhiteSpace();
+    }
+
+    [Fact]
+    public async Task Broken_json_is_a_problem_that_does_not_name_internal_types()
+    {
+        using var content = new StringContent("{\"username\":", System.Text.Encoding.UTF8, "application/json");
+        var response = await factory.CreateClient().PostAsync("/api/v1/auth/login", content);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
+        (await response.Content.ReadAsStringAsync()).ShouldNotContain("CustomerImport.");
+    }
+
+    [Theory]
+    [InlineData("operator\u0000")]
+    [InlineData("\u0000")]
+    public async Task Control_characters_in_the_username_are_just_wrong_credentials(string username)
+    {
+        using var content = new StringContent($"{{\"username\":\"{username}\",\"password\":\"x\"}}", System.Text.Encoding.UTF8, "application/json");
+        var response = await factory.CreateClient().PostAsync("/api/v1/auth/login", content);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().ShouldBe("INVALID_CREDENTIALS");
     }
 
     [Fact]

@@ -2,7 +2,13 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text;
+using CustomerImport.Infrastructure.Security;
 using CustomerImport.IntegrationTests.Fixtures;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 
 namespace CustomerImport.IntegrationTests.Security;
 
@@ -74,5 +80,35 @@ public class AuthorizationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var client = await factory.CreateAuthenticatedClientAsync();
 
         (await client.GetAsync($"/api/v1/imports/{Guid.NewGuid()}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Theory]
+    [InlineData("Root")]
+    [InlineData("admin")]
+    [InlineData("1")]
+    [InlineData(null)]
+    public async Task Correctly_signed_token_with_an_unknown_role_is_401(string? role)
+    {
+        var real = await factory.CreateAuthenticatedClientAsync();
+        var subject = new JsonWebToken(real.DefaultRequestHeaders.Authorization!.Parameter).Subject;
+        var claims = new Dictionary<string, object> { ["sub"] = subject };
+        if (role is not null)
+        {
+            claims["role"] = role;
+        }
+
+        var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = factory.Services.GetRequiredService<IOptions<JwtOptions>>().Value.Issuer,
+            Audience = factory.Services.GetRequiredService<IOptions<JwtOptions>>().Value.Audience,
+            Expires = DateTime.UtcNow.AddMinutes(5),
+            Claims = claims,
+            SigningCredentials = new SigningCredentials(
+                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(ApiFactory.SigningKey)), SecurityAlgorithms.HmacSha256),
+        });
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        await AssertUnauthorized(await client.GetAsync("/api/v1/imports"));
     }
 }

@@ -17,6 +17,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string OperatorPassword = "operator-test-password";
     public const string AdminPassword = "admin-test-password";
+    public const string SigningKey = "integration-test-signing-key-0123456789abcdef";
 
     public TestDatabase Database { get; private set; } = null!;
 
@@ -35,7 +36,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             {
                 ["ConnectionStrings:Default"] = Database.ConnectionString,
                 ["Database:MigrateOnStartup"] = "false",
-                ["Jwt:SigningKey"] = "integration-test-signing-key-0123456789abcdef",
+                ["Jwt:SigningKey"] = SigningKey,
                 ["Seed:OperatorPassword"] = OperatorPassword,
                 ["Seed:AdminPassword"] = AdminPassword,
                 ["Storage:RootPath"] = StoragePath,
