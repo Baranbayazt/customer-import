@@ -36,7 +36,8 @@ Docker: `docker build -t customer-import-web .` — nginx statik dosyaları suna
 
 ## Ekran görüntüleri
 
-Sahte API yanıtlarıyla (Playwright `page.route`) alındı; `docs/screenshots/`.
+Gerçek API'ye karşı (`samples/customers-10k.csv` ve üretilmiş 300.000 satırlık dosyalar) Playwright ile
+alındı; `docs/screenshots/`.
 
 | Aktarımlar | İşlenirken | Hatalı kayıtlar |
 |---|---|---|

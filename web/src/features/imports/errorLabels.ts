@@ -8,7 +8,7 @@ const CODE_LABELS: Record<string, string> = {
   REQUIRED_LAST_NAME: 'Soyad boş',
   LAST_NAME_TOO_LONG: 'Soyad çok uzun',
   REQUIRED_NATIONAL_ID: 'TCKN boş',
-  INVALID_NATIONAL_ID_FORMAT: 'TCKN 11 haneli değil',
+  INVALID_NATIONAL_ID_FORMAT: 'TCKN biçimi hatalı',
   INVALID_NATIONAL_ID_CHECKSUM: 'TCKN kontrol hanesi hatalı',
   REQUIRED_EMAIL: 'E-posta boş',
   INVALID_EMAIL: 'Geçersiz e-posta',

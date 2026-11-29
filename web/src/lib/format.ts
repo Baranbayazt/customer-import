@@ -24,6 +24,7 @@ export function formatBytes(bytes: number) {
 }
 
 export function formatDuration(totalSeconds: number) {
+  if (totalSeconds < 1) return '< 1 sn';
   const seconds = Math.round(totalSeconds);
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);

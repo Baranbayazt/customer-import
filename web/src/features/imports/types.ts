@@ -49,6 +49,6 @@ export interface ImportRowError {
 
 export interface ImportErrorPage {
   items: ImportRowError[];
-  nextAfterRow: number;
+  nextAfterRow: number | null;
   hasMore: boolean;
 }
