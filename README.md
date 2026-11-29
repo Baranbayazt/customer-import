@@ -29,9 +29,9 @@ Açılışta migration'lar uygulanır ve üç deneme hesabı oluşturulur:
 
 | Kullanıcı | Varsayılan parola | `.env` değişkeni | Rol | Ne görür |
 |---|---|---|---|---|
-| `admin` | `admin-change-me` | `SEED_ADMIN_PASSWORD` | Admin | Herkesin yüklemelerini |
-| `user1` | `user1-change-me` | `SEED_USER1_PASSWORD` | Operator | Yalnız kendi yüklemelerini |
-| `user2` | `user2-change-me` | `SEED_USER2_PASSWORD` | Operator | Yalnız kendi yüklemelerini; `user1`'in işi ona `404` döner |
+| `admin` | `admin` | `SEED_ADMIN_PASSWORD` | Admin | Herkesin yüklemelerini |
+| `user1` | `user1` | `SEED_USER1_PASSWORD` | Operator | Yalnız kendi yüklemelerini |
+| `user2` | `user2` | `SEED_USER2_PASSWORD` | Operator | Yalnız kendi yüklemelerini; `user1`'in işi ona `404` döner |
 
 Varsayılan parolalar `.env.example`'dakilerdir ve giriş ekranında da yazar; bir hesaba tıklamak formu
 doldurur.
@@ -127,7 +127,7 @@ TEST_DATABASE_URL="Host=localhost;Username=postgres;Password=postgres" dotnet te
 # API'yi yerelde çalıştırmak
 export ConnectionStrings__Default="Host=localhost;Database=customer_import;Username=postgres;Password=postgres"
 export Jwt__SigningKey="en-az-32-karakterlik-bir-anahtar-0123456789" \
-  Seed__AdminPassword=admin-change-me Seed__User1Password=user1-change-me Seed__User2Password=user2-change-me
+  Seed__AdminPassword=admin Seed__User1Password=user1 Seed__User2Password=user2
 dotnet run --project src/CustomerImport.Api
 ```
 
