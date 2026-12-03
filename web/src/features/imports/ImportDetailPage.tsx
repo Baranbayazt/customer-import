@@ -14,7 +14,7 @@ import { StatCards } from './StatCards';
 import { STATUS_META, failureNotice, isActive } from './status';
 import { StatusBadge } from './StatusBadge';
 import type { ImportDetail } from './types';
-import { useImport } from './useImport';
+import { useImport, useImportSummary } from './useImport';
 import './ImportDetailPage.css';
 
 export function ImportDetailPage() {
@@ -77,6 +77,7 @@ export function ImportDetailPage() {
       <Card className="detail-progress">
         <JobProgress job={job} />
         <StatCards job={job} />
+        <JobTiming job={job} finished={finished} />
       </Card>
 
       {finished && errorCount > 0 && (
@@ -125,6 +126,34 @@ function DetailHeader({ job }: { job: ImportDetail }) {
         {elapsed !== null && <span className="num">{formatDuration(elapsed)}</span>}
       </p>
     </header>
+  );
+}
+
+function JobTiming({ job, finished }: { job: ImportDetail; finished: boolean }) {
+  return (
+    <dl className="job-timing">
+      <div>
+        <dt>Başlangıç</dt>
+        <dd>{job.startedAt ? <time dateTime={job.startedAt}>{formatDateTime(job.startedAt)}</time> : '—'}</dd>
+      </div>
+      <div>
+        <dt>Bitiş</dt>
+        <dd>{job.completedAt ? <time dateTime={job.completedAt}>{formatDateTime(job.completedAt)}</time> : '—'}</dd>
+      </div>
+      {finished && <Throughput importId={job.id} />}
+    </dl>
+  );
+}
+
+/** The summary is only served for finished jobs, so this is rendered for those alone. */
+function Throughput({ importId }: { importId: string }) {
+  const summary = useImportSummary(importId);
+  if (!summary.data) return null;
+  return (
+    <div>
+      <dt>Hız</dt>
+      <dd className="num">{formatNumber(summary.data.rowsPerSecond)} satır/sn</dd>
+    </div>
   );
 }
 

@@ -23,6 +23,8 @@ export function ImportsTable({ jobs, stale = false }: { jobs?: ImportJob[]; stal
           <th>Dosya</th>
           {showUploader && <th>Yükleyen</th>}
           <th>Yüklenme</th>
+          <th>Başlangıç</th>
+          <th>Bitiş</th>
           <th>Durum</th>
           <th className="is-numeric">İlerleme</th>
         </tr>
@@ -45,6 +47,12 @@ export function ImportsTable({ jobs, stale = false }: { jobs?: ImportJob[]; stal
                     {formatRelative(job.createdAt)}
                   </time>
                 </td>
+                <td className="muted nowrap">
+                  <Timestamp iso={job.startedAt} />
+                </td>
+                <td className="muted nowrap">
+                  <Timestamp iso={job.completedAt} />
+                </td>
                 <td>
                   <StatusBadge status={job.status} />
                 </td>
@@ -58,6 +66,8 @@ export function ImportsTable({ jobs, stale = false }: { jobs?: ImportJob[]; stal
                 <td><Skeleton width={150} /></td>
                 <td><Skeleton width={120} /></td>
                 <td><Skeleton width={70} /></td>
+                <td><Skeleton width={110} /></td>
+                <td><Skeleton width={110} /></td>
                 <td><Skeleton width={90} height={22} /></td>
                 <td><Skeleton width={110} /></td>
               </tr>
@@ -78,10 +88,21 @@ function JobProgress({ job }: { job: ImportJob }) {
       </span>
     );
   }
+  const problems = [
+    job.invalidRows > 0 && `${formatNumber(job.invalidRows)} hatalı`,
+    job.duplicateRows > 0 && `${formatNumber(job.duplicateRows)} mükerrer`,
+  ].filter(Boolean);
   return (
-    <span>
-      {formatNumber(job.successRows)}
-      <span className="muted"> / {formatNumber(job.totalRows)}</span>
+    <span className="final-count">
+      <span>
+        {formatNumber(job.successRows)}
+        <span className="muted"> / {formatNumber(job.totalRows)}</span>
+      </span>
+      {problems.length > 0 && <span className="final-count__problems muted">{problems.join(' · ')}</span>}
     </span>
   );
+}
+
+function Timestamp({ iso }: { iso: string | null }) {
+  return iso ? <time dateTime={iso}>{formatDateTime(iso)}</time> : <>—</>;
 }
