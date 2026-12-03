@@ -11,4 +11,7 @@ internal sealed class UserRepository(AppDbContext db) : IUserRepository
 
     public Task<bool> IsActiveAsync(Guid id, CancellationToken cancellationToken) =>
         db.Users.AnyAsync(u => u.Id == id && u.IsActive, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, string>> GetUsernamesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Username, cancellationToken);
 }
