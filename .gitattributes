@@ -1,0 +1,2 @@
+# Test files are byte-exact: test2_temiz.csv relies on its BOM and CRLF line endings.
+test-data/*.csv -text
