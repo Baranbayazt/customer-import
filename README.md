@@ -192,6 +192,6 @@ specs/001-csv-musteri-aktarimi/                             gereksinimler, plan,
 docs/ARCHITECTURE.md                                        mimari ve teknik tercihler
 ```
 
-Planlama Spec Kit ile yapıldı (`specs/`, `.specify/`); geliştirmede yapay zekâ destekli araçlar
+Planlama Spec Kit ile yapıldı (`specs/`, ilkeler `.specify/memory/constitution.md`); geliştirmede yapay zekâ destekli araçlar
 kullanıldı. Tasarım kararları ve kodun tamamı depo sahibinin sorumluluğundadır ve mülakatta
 gerekçeleriyle anlatılmak üzere belgelenmiştir.
