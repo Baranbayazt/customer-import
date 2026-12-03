@@ -1,0 +1,14 @@
+﻿created_date;Notlar;customer_id;FirstName;last name;National-ID;EMAIL;phone;Birth Date
+2024-01-15;fazladan sütun, yok sayılır;T2-0001;Ayşe;Yılmaz;62000000008;ayse.yilmaz1@ornek.com;5321234567;12.04.1990
+15.01.2024;fazladan sütun, yok sayılır;T2-0002;Mehmet;Kaya;62000000176;mehmet.kaya2@ornek.com;+90 532 123 45 67;12/04/1990
+15/01/2024;fazladan sütun, yok sayılır;T2-0003;Zeynep;Demir;62000000244;zeynep.demir3@ornek.com;90 (532) 123-45-67;1990-04-12
+2024-01-15 09:30:00;fazladan sütun, yok sayılır;T2-0004;Mustafa;Şahin;62000000312;mustafa.sahin4@ornek.com;0212 555 12 34;1973-04-13
+2024-01-15T09:30:00;fazladan sütun, yok sayılır;T2-0005;Elif;Çelik;62000000480;elif.celik5@ornek.com;05381054316;1974-05-14
+2024-01-15T09:30:00Z;fazladan sütun, yok sayılır;T2-0006;Ahmet;Öztürk;62000000558;ahmet.ozturk6@ornek.com;05351067895;1975-06-15
+
+2024-01-15T09:30:00+01:00;fazladan sütun, yok sayılır;T2-0007;Şule;Aydın;62000000626;sule.aydin7@ornek.com;05321081474;1976-07-16
+15.01.2024 09:30:00;fazladan sütun, yok sayılır;T2-0008;Çağrı;Arslan;62000000794;cagri.arslan8@ornek.com;05391095053;1977-08-17
+2024-09-20 18:30:00;fazladan sütun, yok sayılır;T2-0009;Gülşen;"Öztürk; ""Jr.""";62000000862;gulsen.dogan9@ornek.com;05361108632;1978-09-18
+2025-01-21 19:30:00;fazladan sütun, yok sayılır;T2-0010;İsmail;Kılıç;62000000930;BUYUK.HARF@ORNEK.COM;05331122211;1979-01-19
+2021-02-22 10:30:00;fazladan sütun, yok sayılır;T2-0011;  Boşluklu  ;Güneş;62000001098;oyku.gunes11@ornek.com; 05441112233 ;1980-02-10
+2022-03-23 11:30:00;fazladan sütun, yok sayılır;T2-0001;Ümit;Erdoğan;62000001166;umit.erdogan12@ornek.com;05371149369;1981-03-11

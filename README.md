@@ -96,7 +96,8 @@ curl -s localhost:8080/api/v1/imports/$ID/errors/export -H "Authorization: Beare
 [`samples/customers-10k.csv`](samples/README.md): 10.000 satır, bilerek kirli. Boş bir veritabanına
 yüklendiğinde `PartiallyCompleted`: **9.208** aktarılır, **469** hatalı (geçersiz TCKN, e-posta,
 telefon, tarih, eksik alan, bozuk satır), **323** dosya içi mükerrer. Bu sayılar bir testle sabitlenmiştir.
-Başka boyutta dosya üretmek için:
+Elle denemek için her senaryonun temiz ve hatalı hâli [`test-data/`](test-data/README.md) altında;
+yükleme sırası ve beklenen sonuçlar oradaki tabloda. Başka boyutta dosya üretmek için:
 
 ```bash
 dotnet run --project tools/CustomerImport.CsvGenerator -- --rows 1000000 --invalid-rate 0.05 --duplicate-rate 0.03 --seed 7 -o 1m.csv
@@ -188,10 +189,11 @@ tests/CustomerImport.{UnitTests,IntegrationTests}           src ağacını aynal
 tools/CustomerImport.CsvGenerator                           örnek/kıyaslama dosyası üretici
 web/                                                        arayüz
 samples/                                                    örnek dosya ve beklenen sonuç
+test-data/                                                  elle deneme dosyaları (temiz/hatalı) ve beklenen sonuçları
 specs/001-csv-musteri-aktarimi/                             gereksinimler, plan, kararlar, sözleşmeler
 docs/ARCHITECTURE.md                                        mimari ve teknik tercihler
 ```
 
-Planlama Spec Kit ile yapıldı (`specs/`, `.specify/`); geliştirmede yapay zekâ destekli araçlar
+Planlama Spec Kit ile yapıldı (`specs/`, ilkeler `.specify/memory/constitution.md`); geliştirmede yapay zekâ destekli araçlar
 kullanıldı. Tasarım kararları ve kodun tamamı depo sahibinin sorumluluğundadır ve mülakatta
 gerekçeleriyle anlatılmak üzere belgelenmiştir.
