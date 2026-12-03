@@ -42,7 +42,8 @@ public static class AuthenticationSetup
             Enum.Parse<UserRole>(principal.FindFirstValue(JwtTokenService.RoleClaimType)!));
 
     // Port of eczanem jwt.strategy: the user behind the token must still exist and be active.
-    // The role must also be one this API issues, so ToUserContext can never fail on a signed token.
+    // The role must also be one this API issues, so ToUserContext can never fail on a signed token,
+    // and it must equal the stored role, so a re-signed token cannot promote its holder.
     private static async Task RejectInactiveUsersAsync(TokenValidatedContext context)
     {
         var subject = context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Sub);
@@ -52,7 +53,7 @@ public static class AuthenticationSetup
         var auth = context.HttpContext.RequestServices.GetRequiredService<AuthService>();
         if (!Guid.TryParse(subject, out var userId)
             || !Enum.GetNames<UserRole>().Contains(role, StringComparer.Ordinal)
-            || !await auth.IsUserActiveAsync(userId, context.HttpContext.RequestAborted))
+            || !await auth.HasActiveRoleAsync(userId, Enum.Parse<UserRole>(role!), context.HttpContext.RequestAborted))
         {
             context.Fail("User is missing or inactive.");
         }
