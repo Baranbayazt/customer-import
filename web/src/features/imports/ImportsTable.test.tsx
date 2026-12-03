@@ -19,6 +19,7 @@ const base: ImportJob = {
   createdAt: '2026-11-29T10:00:00Z',
   startedAt: null,
   completedAt: null,
+  uploadedBy: null,
 };
 
 function Where() {
@@ -54,6 +55,27 @@ describe('ImportsTable', () => {
     await user.click(screen.getByText('a.csv'));
 
     expect(screen.getByTestId('where')).toHaveTextContent('/imports/a');
+  });
+
+  it('shows who uploaded each file when the server tells (admins only)', () => {
+    renderWithProviders(
+      <ImportsTable
+        jobs={[
+          { ...base, id: 'x', uploadedBy: 'user1' },
+          { ...base, id: 'y', referenceNo: 'IMP-2', uploadedBy: 'admin' },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('columnheader', { name: 'Yükleyen' })).toBeInTheDocument();
+    expect(screen.getByText('user1')).toBeInTheDocument();
+    expect(screen.getByText('admin')).toBeInTheDocument();
+  });
+
+  it('has no uploader column when the server does not send one (operators)', () => {
+    renderWithProviders(<ImportsTable jobs={[base]} />);
+
+    expect(screen.queryByRole('columnheader', { name: 'Yükleyen' })).not.toBeInTheDocument();
   });
 
   it('keeps the layout with placeholder rows while loading', () => {

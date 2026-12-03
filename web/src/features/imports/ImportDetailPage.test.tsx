@@ -21,6 +21,7 @@ const job = (patch: Partial<ImportDetail> = {}): ImportDetail => ({
   startedAt: '2026-11-29T10:00:01Z',
   completedAt: '2026-11-29T10:00:03Z',
   failureReason: null,
+  uploadedBy: null,
   ...patch,
 });
 
@@ -76,6 +77,22 @@ describe('ImportDetailPage', () => {
     const reasons = await screen.findAllByRole('listitem');
     expect(within(reasons[0]).getByText('89')).toBeInTheDocument();
     expect(within(reasons[1]).getByText('40')).toBeInTheDocument();
+  });
+
+  it('names the uploader when the server tells (admins only)', async () => {
+    serve(job({ uploadedBy: 'user1' }));
+    open();
+
+    expect(await screen.findByText('IMP-20261129-000001')).toBeInTheDocument();
+    expect(screen.getByText('Yükleyen: user1')).toBeInTheDocument();
+  });
+
+  it('does not mention an uploader when the server sends none (operators)', async () => {
+    serve(job());
+    open();
+
+    expect(await screen.findByText('IMP-20261129-000001')).toBeInTheDocument();
+    expect(screen.queryByText(/Yükleyen/)).not.toBeInTheDocument();
   });
 
   it('explains why a job stopped early', async () => {

@@ -21,6 +21,7 @@ const job: ImportDetail = {
   startedAt: null,
   completedAt: null,
   failureReason: null,
+  uploadedBy: null,
 };
 
 describe('ErrorTable', () => {
