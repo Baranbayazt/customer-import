@@ -18,6 +18,7 @@ const job = (patch: Partial<ImportDetail>): ImportDetail => ({
   startedAt: null,
   completedAt: null,
   failureReason: null,
+  uploadedBy: null,
   ...patch,
 });
 

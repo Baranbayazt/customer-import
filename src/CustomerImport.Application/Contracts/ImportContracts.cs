@@ -26,4 +26,5 @@ public sealed record ImportJobResponse(
     DateTimeOffset CreatedAt,
     DateTimeOffset? StartedAt,
     DateTimeOffset? CompletedAt,
-    string? FailureReason);
+    string? FailureReason,
+    string? UploadedBy);

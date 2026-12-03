@@ -40,7 +40,7 @@
 }
 
 .imports-table {
-  min-width: 680px;
+  min-width: 940px;
 }
 
 .imports-table tr.is-clickable {
@@ -80,6 +80,18 @@
 
 .inline-progress > span {
   min-width: 4ch;
+}
+
+/* Imported / total on top, the rows that did not make it underneath. */
+.final-count {
+  display: inline-grid;
+  justify-items: end;
+  gap: 2px;
+}
+
+.final-count__problems {
+  font-size: var(--text-xs);
+  white-space: nowrap;
 }
 
 .pager {

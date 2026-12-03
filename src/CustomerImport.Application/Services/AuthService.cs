@@ -2,6 +2,7 @@ using CustomerImport.Application.Abstractions;
 using CustomerImport.Application.Contracts;
 using CustomerImport.Domain.Exceptions;
 using CustomerImport.Domain.Interfaces;
+using CustomerImport.Domain.Users;
 
 namespace CustomerImport.Application.Services;
 
@@ -37,7 +38,10 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher passwordH
         return new LoginResponse(token.Value, "Bearer", token.ExpiresInSeconds);
     }
 
-    /// <summary>Checked on every request, so a deactivated account loses access before its token expires.</summary>
-    public Task<bool> IsUserActiveAsync(Guid userId, CancellationToken cancellationToken) =>
-        users.IsActiveAsync(userId, cancellationToken);
+    /// <summary>
+    /// Checked on every request, so a deactivated account loses access before its token expires and a
+    /// token whose role differs from the stored one (re-signed, or issued before a role change) is refused.
+    /// </summary>
+    public async Task<bool> HasActiveRoleAsync(Guid userId, UserRole role, CancellationToken cancellationToken) =>
+        await users.FindActiveRoleAsync(userId, cancellationToken) == role;
 }

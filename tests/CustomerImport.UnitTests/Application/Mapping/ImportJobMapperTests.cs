@@ -45,6 +45,13 @@ public class ImportJobMapperTests
         response.StartedAt.ShouldBe(Now.AddSeconds(1));
         response.CompletedAt.ShouldBeNull();
         response.FailureReason.ShouldBeNull();
+        response.UploadedBy.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Uploader_name_is_carried_when_given()
+    {
+        ImportJobMapper.ToResponse(Job(ImportStatus.Completed, 1, 1), "user1").UploadedBy.ShouldBe("user1");
     }
 
     [Theory]

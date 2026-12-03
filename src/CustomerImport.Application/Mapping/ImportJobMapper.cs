@@ -8,7 +8,7 @@ public static class ImportJobMapper
     public static ImportAcceptedResponse ToAccepted(ImportJob job) => new(
         job.Id, job.ReferenceNo, job.OriginalFileName, job.FileSizeBytes, job.TotalRows, job.Status.ToString(), job.CreatedDate);
 
-    public static ImportJobResponse ToResponse(ImportJob job) => new(
+    public static ImportJobResponse ToResponse(ImportJob job, string? uploadedBy = null) => new(
         job.Id,
         job.ReferenceNo,
         job.OriginalFileName,
@@ -23,7 +23,8 @@ public static class ImportJobMapper
         job.CreatedDate,
         job.StartedAt,
         job.CompletedAt,
-        job.FailureReason);
+        job.FailureReason,
+        uploadedBy);
 
     // A job that read its whole file is at 100%; an interrupted one shows how far it got (spec A-16).
     private static double ProgressPercent(ImportJob job)

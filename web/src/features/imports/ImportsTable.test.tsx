@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { Route, Routes, useLocation } from 'react-router';
+import { formatDateTime } from '../../lib/format';
 import { renderWithProviders } from '../../test/render';
 import { ImportsTable } from './ImportsTable';
 import type { ImportJob } from './types';
@@ -19,6 +20,7 @@ const base: ImportJob = {
   createdAt: '2026-11-29T10:00:00Z',
   startedAt: null,
   completedAt: null,
+  uploadedBy: null,
 };
 
 function Where() {
@@ -54,6 +56,56 @@ describe('ImportsTable', () => {
     await user.click(screen.getByText('a.csv'));
 
     expect(screen.getByTestId('where')).toHaveTextContent('/imports/a');
+  });
+
+  it('shows who uploaded each file when the server tells (admins only)', () => {
+    renderWithProviders(
+      <ImportsTable
+        jobs={[
+          { ...base, id: 'x', uploadedBy: 'user1' },
+          { ...base, id: 'y', referenceNo: 'IMP-2', uploadedBy: 'admin' },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('columnheader', { name: 'Yükleyen' })).toBeInTheDocument();
+    expect(screen.getByText('user1')).toBeInTheDocument();
+    expect(screen.getByText('admin')).toBeInTheDocument();
+  });
+
+  it('has no uploader column when the server does not send one (operators)', () => {
+    renderWithProviders(<ImportsTable jobs={[base]} />);
+
+    expect(screen.queryByRole('columnheader', { name: 'Yükleyen' })).not.toBeInTheDocument();
+  });
+
+  it('shows start and end times and every counter of a finished job (US5)', () => {
+    renderWithProviders(
+      <ImportsTable
+        jobs={[
+          {
+            ...base,
+            startedAt: '2026-11-29T10:00:01Z',
+            completedAt: '2026-11-29T10:05:00Z',
+            successRows: 1500,
+            invalidRows: 400,
+            duplicateRows: 100,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('columnheader', { name: 'Başlangıç' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Bitiş' })).toBeInTheDocument();
+    expect(screen.getByText(formatDateTime('2026-11-29T10:00:01Z'))).toBeInTheDocument();
+    expect(screen.getByText(formatDateTime('2026-11-29T10:05:00Z'))).toBeInTheDocument();
+    expect(screen.getByText('400 hatalı · 100 mükerrer')).toBeInTheDocument();
+  });
+
+  it('marks times that have not happened yet with a dash', () => {
+    renderWithProviders(<ImportsTable jobs={[{ ...base, status: 'Pending' }]} />);
+
+    expect(screen.getAllByText('—')).toHaveLength(2);
   });
 
   it('keeps the layout with placeholder rows while loading', () => {

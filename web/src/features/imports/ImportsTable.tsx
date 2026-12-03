@@ -12,6 +12,8 @@ import type { ImportJob } from './types';
  */
 export function ImportsTable({ jobs, stale = false }: { jobs?: ImportJob[]; stale?: boolean }) {
   const navigate = useNavigate();
+  // The server names uploaders to admins only, so the column follows the data, not a role check here.
+  const showUploader = jobs?.some((job) => job.uploadedBy) ?? false;
 
   return (
     <Table className={`imports-table${stale ? ' is-stale' : ''}`} aria-label="Aktarım geçmişi" aria-busy={!jobs || stale}>
@@ -19,7 +21,10 @@ export function ImportsTable({ jobs, stale = false }: { jobs?: ImportJob[]; stal
         <tr>
           <th>İşlem no</th>
           <th>Dosya</th>
+          {showUploader && <th>Yükleyen</th>}
           <th>Yüklenme</th>
+          <th>Başlangıç</th>
+          <th>Bitiş</th>
           <th>Durum</th>
           <th className="is-numeric">İlerleme</th>
         </tr>
@@ -36,10 +41,17 @@ export function ImportsTable({ jobs, stale = false }: { jobs?: ImportJob[]; stal
                 <td className="imports-table__file" title={job.fileName}>
                   {job.fileName}
                 </td>
+                {showUploader && <td className="nowrap">{job.uploadedBy}</td>}
                 <td className="muted nowrap">
                   <time dateTime={job.createdAt} title={formatDateTime(job.createdAt)}>
                     {formatRelative(job.createdAt)}
                   </time>
+                </td>
+                <td className="muted nowrap">
+                  <Timestamp iso={job.startedAt} />
+                </td>
+                <td className="muted nowrap">
+                  <Timestamp iso={job.completedAt} />
                 </td>
                 <td>
                   <StatusBadge status={job.status} />
@@ -54,6 +66,8 @@ export function ImportsTable({ jobs, stale = false }: { jobs?: ImportJob[]; stal
                 <td><Skeleton width={150} /></td>
                 <td><Skeleton width={120} /></td>
                 <td><Skeleton width={70} /></td>
+                <td><Skeleton width={110} /></td>
+                <td><Skeleton width={110} /></td>
                 <td><Skeleton width={90} height={22} /></td>
                 <td><Skeleton width={110} /></td>
               </tr>
@@ -74,10 +88,21 @@ function JobProgress({ job }: { job: ImportJob }) {
       </span>
     );
   }
+  const problems = [
+    job.invalidRows > 0 && `${formatNumber(job.invalidRows)} hatalı`,
+    job.duplicateRows > 0 && `${formatNumber(job.duplicateRows)} mükerrer`,
+  ].filter(Boolean);
   return (
-    <span>
-      {formatNumber(job.successRows)}
-      <span className="muted"> / {formatNumber(job.totalRows)}</span>
+    <span className="final-count">
+      <span>
+        {formatNumber(job.successRows)}
+        <span className="muted"> / {formatNumber(job.totalRows)}</span>
+      </span>
+      {problems.length > 0 && <span className="final-count__problems muted">{problems.join(' · ')}</span>}
     </span>
   );
+}
+
+function Timestamp({ iso }: { iso: string | null }) {
+  return iso ? <time dateTime={iso}>{formatDateTime(iso)}</time> : <>—</>;
 }

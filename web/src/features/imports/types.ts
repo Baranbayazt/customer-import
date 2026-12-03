@@ -14,6 +14,8 @@ export interface ImportJob {
   createdAt: string;
   startedAt: string | null;
   completedAt: string | null;
+  /** Filled for admins only; operators always get null. */
+  uploadedBy: string | null;
 }
 
 export interface ImportDetail extends ImportJob {
