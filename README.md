@@ -136,8 +136,8 @@ sağlayıcılarda yok); her test sınıfı kendi veritabanını oluşturup siler
 push'ta biçim denetimi, derleme, tüm testler ve **satır ≥ %80, dal ≥ %80** coverage eşiğini çalıştırır;
 ayrıca Docker imajlarını derleyip sistemi ayağa kaldırır ve örnek dosyayı API ile nginx üzerinden işletir.
 
-Son ölçüm (`src/**`, migration'lar hariç): satır **%96,3**, dal **%91,6**; 338 unit + 133 entegrasyon
-testi (arayüzde ayrıca 93 Vitest testi). Birim testleri CI'da bir kez de `Europe/Istanbul` saat
+Son ölçüm (`src/**`, migration'lar hariç): satır **%96,3**, dal **%91,6**; 345 unit + 138 entegrasyon
+testi (arayüzde ayrıca 102 Vitest testi). Birim testleri CI'da bir kez de `Europe/Istanbul` saat
 diliminde koşar. Paket art arda defalarca çalıştırıldı, kararsız test görülmedi.
 
 ## Varsayımlar
