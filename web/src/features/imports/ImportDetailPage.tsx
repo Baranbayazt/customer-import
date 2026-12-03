@@ -120,6 +120,7 @@ function DetailHeader({ job }: { job: ImportDetail }) {
           {job.fileName}
         </span>
         <span>{formatBytes(job.fileSizeBytes)}</span>
+        {job.uploadedBy && <span>Yükleyen: {job.uploadedBy}</span>}
         <time dateTime={job.createdAt}>{formatDateTime(job.createdAt)}</time>
         {elapsed !== null && <span className="num">{formatDuration(elapsed)}</span>}
       </p>

@@ -12,6 +12,8 @@ import type { ImportJob } from './types';
  */
 export function ImportsTable({ jobs, stale = false }: { jobs?: ImportJob[]; stale?: boolean }) {
   const navigate = useNavigate();
+  // The server names uploaders to admins only, so the column follows the data, not a role check here.
+  const showUploader = jobs?.some((job) => job.uploadedBy) ?? false;
 
   return (
     <Table className={`imports-table${stale ? ' is-stale' : ''}`} aria-label="Aktarım geçmişi" aria-busy={!jobs || stale}>
@@ -19,6 +21,7 @@ export function ImportsTable({ jobs, stale = false }: { jobs?: ImportJob[]; stal
         <tr>
           <th>İşlem no</th>
           <th>Dosya</th>
+          {showUploader && <th>Yükleyen</th>}
           <th>Yüklenme</th>
           <th>Durum</th>
           <th className="is-numeric">İlerleme</th>
@@ -36,6 +39,7 @@ export function ImportsTable({ jobs, stale = false }: { jobs?: ImportJob[]; stal
                 <td className="imports-table__file" title={job.fileName}>
                   {job.fileName}
                 </td>
+                {showUploader && <td className="nowrap">{job.uploadedBy}</td>}
                 <td className="muted nowrap">
                   <time dateTime={job.createdAt} title={formatDateTime(job.createdAt)}>
                     {formatRelative(job.createdAt)}
