@@ -62,6 +62,30 @@ public class HistoryTests(HistoryApiFactory factory) : IClassFixture<HistoryApiF
     }
 
     [Fact]
+    public async Task Admin_sees_who_uploaded_each_file_in_the_list_and_the_detail()
+    {
+        var page = await _admin.GetFromJsonAsync<JsonElement>("/api/v1/imports?pageSize=100");
+        var uploaders = page.GetProperty("items").EnumerateArray()
+            .ToDictionary(i => i.GetProperty("fileName").GetString()!, i => i.GetProperty("uploadedBy").GetString());
+        var id = page.GetProperty("items").EnumerateArray().First(i => i.GetProperty("fileName").GetString() == "bir.csv").GetProperty("id").GetString();
+        var detail = await _admin.GetFromJsonAsync<JsonElement>($"/api/v1/imports/{id}");
+
+        uploaders.ShouldBe(new Dictionary<string, string?> { ["bir.csv"] = "user1", ["iki.csv"] = "user1", ["uc.csv"] = "user1", ["admin.csv"] = "admin" }, ignoreOrder: true);
+        detail.GetProperty("uploadedBy").GetString().ShouldBe("user1");
+    }
+
+    [Fact]
+    public async Task Operator_is_not_told_the_uploader()
+    {
+        var page = await _operator.GetFromJsonAsync<JsonElement>("/api/v1/imports");
+        var id = page.GetProperty("items")[0].GetProperty("id").GetString();
+        var detail = await _operator.GetFromJsonAsync<JsonElement>($"/api/v1/imports/{id}");
+
+        page.GetProperty("items").EnumerateArray().ShouldAllBe(i => i.GetProperty("uploadedBy").ValueKind == JsonValueKind.Null);
+        detail.GetProperty("uploadedBy").ValueKind.ShouldBe(JsonValueKind.Null);
+    }
+
+    [Fact]
     public async Task Paging_sorting_and_status_filter()
     {
         var oldestFirst = await _operator.GetFromJsonAsync<JsonElement>("/api/v1/imports?sort=createdAt&page=2&pageSize=2");
