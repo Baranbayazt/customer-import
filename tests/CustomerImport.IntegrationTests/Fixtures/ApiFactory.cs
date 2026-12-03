@@ -67,9 +67,13 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     }
 
     /// <summary>Uploads a CSV and waits until the worker has finished the job.</summary>
-    public async Task<JsonElement> UploadAndWaitAsync(HttpClient client, string csv, string fileName = "musteriler.csv")
+    public Task<JsonElement> UploadAndWaitAsync(HttpClient client, string csv, string fileName = "musteriler.csv") =>
+        UploadAndWaitAsync(client, Encoding.UTF8.GetBytes(csv), fileName);
+
+    /// <summary>Byte-exact variant, for files whose BOM or line endings are part of what is tested.</summary>
+    public async Task<JsonElement> UploadAndWaitAsync(HttpClient client, byte[] content, string fileName)
     {
-        var response = await UploadAsync(client, csv, fileName);
+        var response = await UploadAsync(client, content, fileName);
         response.EnsureSuccessStatusCode();
         var accepted = await response.Content.ReadFromJsonAsync<JsonElement>();
         var id = accepted.GetProperty("id").GetGuid();
