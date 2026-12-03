@@ -93,6 +93,14 @@ public class AuthorizationTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Operator_token_re_signed_as_admin_is_401()
+    {
+        // Whoever holds the signing key (e.g. the published .env.example default) must not be able to
+        // promote themselves: the stored role decides, not the claim.
+        await AssertUnauthorized(await ClientWithForgedRole("Admin"));
+    }
+
+    [Fact]
     public async Task Correctly_signed_token_with_two_roles_is_401()
     {
         await AssertUnauthorized(await ClientWithForgedRole(new[] { "Operator", "Admin" }));

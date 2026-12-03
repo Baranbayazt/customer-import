@@ -110,13 +110,16 @@ public class AuthServiceActiveUserTests
     private AuthService Sut() => new(_users, Substitute.For<IPasswordHasher>(), Substitute.For<ITokenService>());
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Active_check_is_delegated_to_the_repository(bool active)
+    [InlineData(UserRole.Operator, UserRole.Operator, true)]
+    [InlineData(UserRole.Admin, UserRole.Admin, true)]
+    [InlineData(UserRole.Operator, UserRole.Admin, false)] // token claims more than the stored role
+    [InlineData(UserRole.Admin, UserRole.Operator, false)] // demoted or promoted since the token was issued
+    [InlineData(null, UserRole.Operator, false)] // inactive or missing user
+    public async Task Token_role_must_match_the_active_users_stored_role(UserRole? stored, UserRole claimed, bool accepted)
     {
         var id = Guid.NewGuid();
-        _users.IsActiveAsync(id, Arg.Any<CancellationToken>()).Returns(active);
+        _users.FindActiveRoleAsync(id, Arg.Any<CancellationToken>()).Returns(stored);
 
-        (await Sut().IsUserActiveAsync(id, CancellationToken.None)).ShouldBe(active);
+        (await Sut().HasActiveRoleAsync(id, claimed, CancellationToken.None)).ShouldBe(accepted);
     }
 }
