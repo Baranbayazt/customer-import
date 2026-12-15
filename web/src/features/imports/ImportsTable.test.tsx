@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Route, Routes, useLocation } from 'react-router';
 import { formatDateTime } from '../../lib/format';
 import { renderWithProviders } from '../../test/render';
@@ -28,6 +28,10 @@ function Where() {
 }
 
 describe('ImportsTable', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('shows queue position, live progress and the final count by status', () => {
     renderWithProviders(
       <ImportsTable
@@ -80,6 +84,10 @@ describe('ImportsTable', () => {
   });
 
   it('shows start and end times and every counter of a finished job (US5)', () => {
+    // Pin "now" near the job: past a week the created column falls back to the same absolute
+    // format as the start column and the two cells would read alike.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-29T12:00:00Z'));
     renderWithProviders(
       <ImportsTable
         jobs={[
