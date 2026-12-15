@@ -1,5 +1,14 @@
 # Customer Import — Yüksek Hacimli CSV Müşteri Aktarımı
 
+[![ci](https://github.com/Baranbayazt/customer-import/actions/workflows/ci.yml/badge.svg)](https://github.com/Baranbayazt/customer-import/actions/workflows/ci.yml)
+
+> **In English:** a .NET 10 service that validates customer records from CSV uploads and loads them
+> into PostgreSQL in the background. A 1M-row file takes about 27 s with peak memory around 225 MB,
+> because the file is streamed and never held in memory. Duplicates are rejected by a UNIQUE
+> constraint, each chunk is one transaction, and concurrent imports stay consistent. Built test-first:
+> 483 backend tests, 96% line coverage enforced in CI. Includes a React UI and a Docker Compose setup.
+> The documentation below is in Turkish.
+
 CSV dosyalarıyla gelen müşteri kayıtlarını iş kurallarına göre
 doğrulayıp PostgreSQL'e aktaran, tek dosyada 1 milyon satıra kadar ölçeklenen arka plan işleme sistemi.
 
