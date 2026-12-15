@@ -1,9 +1,7 @@
 # Mimari ve Teknik Tercihler
 
-Bu belge ödevin 8. teslim kalemidir: sistemin nasıl kurulduğunu, hangi kararların neden verildiğini
-ve hangi ödünlerin bilerek kabul edildiğini anlatır. Kararların tam gerekçesi, elenen alternatifler
-ve beklenen sorular [`specs/001-csv-musteri-aktarimi/research.md`](../specs/001-csv-musteri-aktarimi/research.md)
-içindedir; burada özetlenir.
+Bu belge sistemin nasıl kurulduğunu, hangi kararların neden verildiğini ve hangi ödünlerin bilerek
+kabul edildiğini anlatır.
 
 ## 1. Bileşenler
 
@@ -42,7 +40,7 @@ içindedir; burada özetlenir.
 | `CustomerImport.Api` | Controller'lar, Problem Details, kimlik doğrulama, multipart akışı, kompozisyon kökü | Application (+ Infrastructure yalnız DI) |
 
 Bağımlılık yönünü derleyici zorlar: Domain projesinin hiçbir referansı yoktur. CQRS, MediatR ve
-AutoMapper bilerek kullanılmadı (research K-21): yedi iş ucu için işlem başına handler dosya sayısını
+AutoMapper bilerek kullanılmadı: yedi iş ucu için işlem başına handler dosya sayısını
 üçe katlar. Entity → DTO eşlemesi elle yazılır ve her eşleme testle kaplıdır.
 
 ## 3. İşleme hattı
@@ -88,7 +86,7 @@ commit'ten devam eder.
 
 **Neden advisory lock yok:** Tek benzersiz anahtar (TCKN) olduğu için tutarlı kilit sırası yeterli.
 İki anahtar (TCKN + müşteri no) olsaydı tek sıralama ikisini birden sıralayamazdı ve birleştirmeyi
-`pg_advisory_xact_lock` ile sıraya sokmak gerekirdi (research K-10). Uygulama içi kilit (`lock`,
+`pg_advisory_xact_lock` ile sıraya sokmak gerekirdi. Uygulama içi kilit (`lock`,
 `SemaphoreSlim`) yoktur; birden çok kopyada işe yaramazdı.
 
 **Transaction yalıtımı:** `READ COMMITTED` yeterli. Mükerrer sınıflandırması birleştirmeden sonra
@@ -97,7 +95,7 @@ ayrı bir ifade olarak çalışır; bu sayede başka işlerin o arada commit ett
 ## 5. Veritabanı
 
 Şema EF Core migration'ı ile kurulur (`InitialSchema`); hedef DDL ve kritik SQL
-[`data-model.md`](../specs/001-csv-musteri-aktarimi/data-model.md) içindedir.
+[`data-model.md`](data-model.md) içindedir.
 
 - Her tabloda `created_date`, `modified_date`, `is_active` (NOT NULL; ilk kayıtta iki tarih eşit).
   Veritabanında `DEFAULT` yoktur: uygulama her sütunu açıkça yazar (EF, varsayılanı olan bir `bool`
@@ -117,7 +115,7 @@ ayrı bir ifade olarak çalışır; bu sayede başka işlerin o arada commit ett
 | `ux_customers_national_id` | Mükerrer kontrolü (`ON CONFLICT`, sınıflandırma) | `Index Only Scan using ux_customers_national_id` |
 
 **Bilerek eklenmeyen indeksler:** `customers.email`, `last_name`, `source_import_job_id`. Her ek
-indeks 1M satırlık eklemeyi yavaşlatır ve bunları kullanan bir sorgu yok (müşteri arama ucu ödevde
+indeks 1M satırlık eklemeyi yavaşlatır ve bunları kullanan bir sorgu yok (müşteri arama ucu
 yok). Bedeli: bir işi silmek istenseydi yabancı anahtar kontrolü `customers`'ı taramak zorunda
 kalırdı — ölçümde 50.000 iş silme denemesi dakikalarca sürdü. Sistemde silme işlemi olmadığı için
 kabul edildi; silme eklenirse önce bu indeks eklenir.
@@ -191,7 +189,7 @@ CI satır ve dal coverage'ı %80'in altına düşerse kırmızıya döner.
 
 ## 10. Üretimde ne değişirdi
 
-Bilerek kodlanmadı; ödev kapsamında gereksiz karmaşıklık olurdu.
+Bilerek kodlanmadı; bu kapsamda gereksiz karmaşıklık olurdu.
 
 - **Birden çok API kopyası:** iş satırına `locked_by` + `heartbeat_at`; süresi dolan işleri `Pending`'e
   döndüren toplayıcı; her yazmada sahiplik koşulu (fencing); deneme sayacı.

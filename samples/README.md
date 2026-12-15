@@ -1,6 +1,6 @@
 # Örnek dosyalar
 
-`customers-10k.csv` — ödevin istediği en az 10.000 kayıtlık örnek. Bilerek kirli: geçersiz T.C.
+`customers-10k.csv` — 10.000 kayıtlık örnek. Bilerek kirli: geçersiz T.C.
 kimlik numarası, bozuk e-posta/telefon, boş zorunlu alan, gelecekteki doğum tarihi, okunamayan tarih,
 eksik sütunlu satır ve dosya içinde tekrar eden T.C. kimlik numaraları içerir.
 

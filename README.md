@@ -5,10 +5,9 @@ doğrulayıp PostgreSQL'e aktaran, tek dosyada 1 milyon satıra kadar ölçeklen
 
 - **Backend:** .NET 10, ASP.NET Core Web API, EF Core 10 + Npgsql (binary `COPY`), CsvHelper, Serilog
 - **Veritabanı:** PostgreSQL 17 (testler 16 ve 17'de koşar; sürüme özgü özellik yok)
-- **Arayüz (bonus):** React 19 + TypeScript + Vite, TanStack Query — [`web/`](web/README.md)
-- **Belgeler:** [mimari ve tercihler](docs/ARCHITECTURE.md) · [API sözleşmesi](specs/001-csv-musteri-aktarimi/contracts/api.md) ·
-  [CSV kuralları](specs/001-csv-musteri-aktarimi/contracts/csv-format.md) · [veri modeli](specs/001-csv-musteri-aktarimi/data-model.md) ·
-  [kararlar ve gerekçeleri](specs/001-csv-musteri-aktarimi/research.md)
+- **Arayüz:** React 19 + TypeScript + Vite, TanStack Query — [`web/`](web/README.md)
+- **Belgeler:** [mimari ve tercihler](docs/ARCHITECTURE.md) · [API sözleşmesi](docs/api.md) ·
+  [CSV kuralları](docs/csv-format.md) · [veri modeli](docs/data-model.md)
 
 ## Hızlı başlangıç (Docker)
 
@@ -143,7 +142,7 @@ diliminde koşar. Paket art arda defalarca çalıştırıldı, kararsız test g�
 
 ## Varsayımlar
 
-Ödevin açık bıraktığı noktalar; tam liste ve gerekçeler [spec.md § Assumptions](specs/001-csv-musteri-aktarimi/spec.md).
+Kaynak tanımın açık bıraktığı noktalarda verilen kararlar; alan bazında ayrıntı [CSV kuralları](docs/csv-format.md)nda.
 
 - **Mükerrer müşteri yalnız T.C. kimlik numarasıyla** belirlenir; müşteri numarası benzersiz değildir.
   Mükerrer satır atlanır ve sayılır, mevcut kayıt güncellenmez. Dosya içi tekrarda ilk satır kazanır.
@@ -174,7 +173,7 @@ diliminde koşar. Paket art arda defalarca çalıştırıldı, kararsız test g�
   art arda 10 kez geçici hatayla düşerse (hiç geçmeyen bir kilit gibi) kaydedilen satırlarıyla nedeni
   yazılarak kapatılır.
 - Saklanan dosyanın boyutu yüklemedekinden farklıysa (dosya kesilmiş ya da değiştirilmiş) iş işlenmez.
-- Pasif bir hesabın varlığı `ACCOUNT_DISABLED` yanıtından anlaşılabilir (eczanem'deki davranışla aynı, bilinçli).
+- Pasif bir hesabın varlığı `ACCOUNT_DISABLED` yanıtından anlaşılabilir (bilinçli tercih).
 - Mükerrer kontrolü tüm sistem için tektir: bir operatör, yüklediği satırın `DUPLICATE_NATIONAL_ID_EXISTING`
   almasından o T.C. kimlik numarasının başka bir dosyada kayıtlı olduğunu öğrenebilir. Kural gereği
   (müşteri tektir); kayıtların kendisi ve sahibi gösterilmez.
@@ -190,10 +189,10 @@ tools/CustomerImport.CsvGenerator                           örnek/kıyaslama do
 web/                                                        arayüz
 samples/                                                    örnek dosya ve beklenen sonuç
 test-data/                                                  elle deneme dosyaları (temiz/hatalı) ve beklenen sonuçları
-specs/001-csv-musteri-aktarimi/                             gereksinimler, plan, kararlar, sözleşmeler
 docs/ARCHITECTURE.md                                        mimari ve teknik tercihler
+docs/{api,csv-format,data-model}.md                         API sözleşmesi, CSV kuralları, veri modeli
 ```
 
-Planlama Spec Kit ile yapıldı (`specs/`, ilkeler `.specify/memory/constitution.md`); geliştirmede yapay zekâ destekli araçlar
-kullanıldı. Tasarım kararları ve kodun tamamı depo sahibinin sorumluluğundadır ve mülakatta
-gerekçeleriyle anlatılmak üzere belgelenmiştir.
+Geliştirme test-first ilerledi: her davranış önce kırmızı bir testle, sonra onu yeşile çeviren kodla
+ayrı commit'lerde eklendi. Geliştirmede yapay zekâ destekli araçlar kullanıldı; tasarım kararları ve
+kodun tamamı depo sahibinin sorumluluğundadır.

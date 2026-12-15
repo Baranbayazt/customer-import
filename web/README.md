@@ -2,7 +2,6 @@
 
 Operatörün CSV müşteri dosyası yükleyip aktarımı izlediği küçük panel: giriş, aktarımlar
 (yükleme + geçmiş) ve aktarım ayrıntısı. Arka uca yeni uç eklemez; yalnız `/api/v1` uçlarını kullanır.
-Ekranlar ve durumlar: [`specs/001-csv-musteri-aktarimi/contracts/ui.md`](../specs/001-csv-musteri-aktarimi/contracts/ui.md).
 
 ## Çalıştırma
 
